@@ -39,3 +39,11 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Supabase settings for your own builds (copy .env.example)
+.env
+
+# native module build output
+modules/*/android/build/
+modules/*/android/.gradle/
+modules/*/android/.cxx/

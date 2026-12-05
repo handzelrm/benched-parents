@@ -1,0 +1,58 @@
+import { requireOptionalNativeModule, type EventSubscription } from 'expo-modules-core';
+
+/** A chat line captured from a GameChanger or TeamSnap notification on this phone (Android only). */
+export interface CapturedMessage {
+  id: string;
+  pkg: string;
+  conversation: string;
+  sender: string;
+  text: string;
+  postedAt: number;
+  mine: boolean;
+  canReply: boolean;
+  /** file:// URI of a photo the notification carried. */
+  image?: string;
+}
+
+interface NativeModule {
+  isEnabled(): boolean;
+  isConnected(): boolean;
+  openSettings(): void;
+  rebind(): void;
+  getMessages(): CapturedMessage[];
+  canReply(conversation: string): boolean;
+  reply(conversation: string, text: string): Promise<boolean>;
+  clear(): void;
+  debugShape(): string;
+  openApp(pkg: string, conversation: string | null, uri: string | null, teamName: string | null, chatName: string | null): OpenResult;
+  openAppInfo(): void;
+  openTargets(pkg: string): string[];
+  addListener(event: 'onMessage', fn: (e: { conversation: string }) => void): EventSubscription;
+}
+
+/** "chat" = that conversation, "team" = team page, "app" = main screen, "none" = unavailable. */
+export type OpenResult = 'chat' | 'team' | 'app' | 'none';
+
+// Null on iOS and web: iOS doesn't let apps read other apps' notifications.
+const native = requireOptionalNativeModule<NativeModule>('SidelineNotifications');
+
+export const notificationCaptureSupported = !!native;
+
+export const NotificationCapture = {
+  isEnabled: () => native?.isEnabled() ?? false,
+  isConnected: () => native?.isConnected() ?? false,
+  openSettings: () => native?.openSettings(),
+  rebind: () => native?.rebind(),
+  getMessages: (): CapturedMessage[] => native?.getMessages() ?? [],
+  canReply: (conversation: string) => native?.canReply(conversation) ?? false,
+  reply: (conversation: string, text: string) =>
+    native ? native.reply(conversation, text) : Promise.reject(new Error('Not supported on this device.')),
+  clear: () => native?.clear(),
+  openApp: (pkg: string, conversation?: string, uri?: string, teamName?: string, chatName?: string): OpenResult =>
+    native?.openApp(pkg, conversation ?? null, uri ?? null, teamName ?? null, chatName ?? null) ?? 'none',
+  openAppInfo: () => native?.openAppInfo(),
+  /** Chat names in that app Sideline can open directly (they've had a notification recently). */
+  openTargets: (pkg: string): string[] => native?.openTargets(pkg) ?? [],
+  debugShape: () => native?.debugShape() ?? '',
+  onMessage: (fn: (conversation: string) => void) => native?.addListener('onMessage', (e) => fn(e.conversation)),
+};

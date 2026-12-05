@@ -1,0 +1,6 @@
+{
+  "name": "sideline-notifications",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.ts"
+}

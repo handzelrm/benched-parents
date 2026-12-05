@@ -1,25 +1,145 @@
 {
   "expo": {
-    "name": "sideline",
+    "name": "Sideline",
     "slug": "sideline",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "app.sideline.family",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "buildNumber": "1",
+      "infoPlist": {
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "Stats spreadsheet",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [
+              "public.comma-separated-values-text",
+              "public.tab-separated-values-text",
+              "public.plain-text"
+            ]
+          }
+        ],
+        "LSSupportsOpeningDocumentsInPlace": false
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#1F6FEB",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "app.sideline.family",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "category": [
+            "DEFAULT"
+          ],
+          "data": [
+            {
+              "scheme": "content",
+              "mimeType": "text/csv"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "text/comma-separated-values"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "application/csv"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "text/x-csv"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "text/tab-separated-values"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "application/vnd.ms-excel"
+            }
+          ]
+        }
+      ],
+      "versionCode": 1,
+      "blockedPermissions": [
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow Sideline to use Face ID to unlock the app."
+        }
+      ],
+      "expo-web-browser",
+      "expo-router",
+      "expo-font",
+      "expo-background-task",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#1F6FEB",
+          "enableRemoteNotifications": false
+        }
+      ],
+      "./plugins/withReleaseSigning",
+      "./plugins/withProguardKeeps",
+      "./plugins/withStoreBuild",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Sideline adds your kids\u2019 games and practices to your calendar when you turn this on.",
+          "remindersPermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Sideline uses your location once, when you tap Set home, to estimate drive times to rinks. It stays on this phone.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "UpNext",
+              "label": "Sideline \u00b7 Up next",
+              "description": "Your next game or practice, when to leave and who's driving",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "widgetCategory": "home_screen",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widget-preview.png"
+            }
+          ]
+        }
+      ]
+    ],
+    "scheme": "sideline"
   }
 }

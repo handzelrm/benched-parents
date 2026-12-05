@@ -1,0 +1,146 @@
+package expo.modules.sidelinenotifications
+
+import android.app.ActivityOptions
+import android.app.RemoteInput
+import android.os.Build
+import android.content.ComponentName
+import android.content.Intent
+import android.os.Bundle
+import android.provider.Settings
+import android.service.notification.NotificationListenerService
+import androidx.core.app.NotificationManagerCompat
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+import java.lang.ref.WeakReference
+
+class SidelineNotificationsModule : Module() {
+  private val context get() = requireNotNull(appContext.reactContext) { "No React context" }
+  private var observer: ((CapturedMessage) -> Unit)? = null
+
+  private fun enabled() = NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+
+  override fun definition() = ModuleDefinition {
+    Name("SidelineNotifications")
+
+    Events("onMessage")
+
+    /** Whether the user has granted Notification access to Sideline. */
+    Function("isEnabled") { enabled() }
+
+    Function("isConnected") { GcNotificationListener.connected }
+
+    /**
+     * Opens Sideline's own "Allow notification access" switch (Android 11+), falling back to the
+     * full Notification access list on older versions.
+     */
+    Function("openSettings") {
+      val detail = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+        .putExtra(
+          Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+          ComponentName(context, GcNotificationListener::class.java).flattenToString(),
+        )
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      try {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) context.startActivity(detail)
+        else throw IllegalStateException()
+      } catch (_: Exception) {
+        context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      }
+    }
+
+    /** Ask Android to reconnect the listener (it can be dropped after the app is updated). */
+    Function("rebind") {
+      if (enabled()) {
+        NotificationListenerService.requestRebind(ComponentName(context, GcNotificationListener::class.java))
+      }
+    }
+
+    Function("getMessages") {
+      val replyable = NotificationStore.replyActions.keys
+      NotificationStore.all(context).map { it.toMap(it.conversation in replyable) }
+    }
+
+    Function("canReply") { conversation: String -> NotificationStore.replyActions.containsKey(conversation) }
+
+    /** Replies through GameChanger's own notification Reply action. */
+    AsyncFunction("reply") { conversation: String, text: String ->
+      val action = NotificationStore.replyActions[conversation]
+        ?: throw IllegalStateException("No reply available — reply works for chats with a recent GameChanger notification.")
+      val inputs = action.remoteInputs ?: throw IllegalStateException("This notification can't be replied to.")
+      val intent = Intent()
+      val results = Bundle()
+      inputs.forEach { results.putCharSequence(it.resultKey, text) }
+      RemoteInput.addResultsToIntent(inputs, intent, results)
+      action.actionIntent.send(context, 0, intent)
+      val now = System.currentTimeMillis()
+      NotificationStore.addAll(context, listOf(
+        CapturedMessage("sideline:${now}", "com.gc.teammanager", conversation, "You", text, now, true),
+      ))
+      true
+    }
+
+    /**
+     * Opens a chat in its own app, best first:
+     *  1. the chat's latest notification tap action (lands right in that conversation) → "chat";
+     *  2. [uri], a link into that app (e.g. the team's page) → "team";
+     *  3. the app's main screen → "app".
+     * Returns "none" when the app isn't installed (caller falls back to the website).
+     */
+    Function("openApp") { pkg: String, conversation: String?, uri: String?, teamName: String?, chatName: String? ->
+      val key = conversation?.let { NotificationStore.openKey(pkg, it) }
+      val pi = key?.let { NotificationStore.openIntents[it] }
+      if (pi != null) {
+        try {
+          val opts = ActivityOptions.makeBasic()
+          if (Build.VERSION.SDK_INT >= 34) {
+            @Suppress("DEPRECATION")
+            opts.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+          }
+          pi.send(context, 0, null, null, null, null, opts.toBundle())
+          // TeamSnap's tap actions are single-use: forget every name that pointed at this one.
+          if (pkg in GcNotificationListener.OPEN_ONLY_PACKAGES) NotificationStore.openIntents.values.removeAll { it == pi }
+          return@Function "chat"
+        } catch (_: Exception) {
+          NotificationStore.openIntents.values.removeAll { it == pi } // used or expired
+        }
+      }
+      if (!uri.isNullOrEmpty()) {
+        val view = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(uri)).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try { context.startActivity(view); return@Function "team" } catch (_: Exception) {}
+      }
+      val launch = context.packageManager.getLaunchIntentForPackage(pkg) ?: return@Function "none"
+      context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      "app"
+    }
+
+    /** Sideline's App info screen (where "Allow restricted settings" lives for sideloaded apps). */
+    Function("openAppInfo") {
+      context.startActivity(
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + context.packageName))
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+      )
+    }
+
+    /** Chats in [pkg] that can be opened directly (they've had a notification since Sideline started). */
+    Function("openTargets") { pkg: String -> NotificationStore.openTargets(pkg) }
+
+    Function("clear") { NotificationStore.clear(context) }
+
+    /** Structure (field names, action titles) of the last GameChanger notification — no message content. */
+    Function("debugShape") { NotificationStore.lastShape + "\n" + NotificationStore.openOnlyShape }
+
+    OnStartObserving("onMessage") {
+      val weak = WeakReference(this@SidelineNotificationsModule)
+      val o: (CapturedMessage) -> Unit = { m ->
+        weak.get()?.sendEvent("onMessage", Bundle().apply { putString("conversation", m.conversation) })
+      }
+      observer = o
+      NotificationStore.observers.add(o)
+    }
+
+    OnStopObserving("onMessage") {
+      observer?.let { NotificationStore.observers.remove(it) }
+      observer = null
+    }
+  }
+}
