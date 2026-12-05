@@ -35,3 +35,20 @@ if (supabase && Platform.OS !== 'web') {
     else supabase.auth.stopAutoRefresh();
   });
 }
+
+/**
+ * Whether Google sign-in is turned on for the project (Supabase → Authentication → Providers →
+ * Google). Checked before opening the browser, so a project without it gets a plain message
+ * instead of Supabase's error page. Undefined if the server couldn't be reached.
+ */
+export async function googleSignInEnabled(): Promise<boolean | undefined> {
+  if (!url || !key) return false;
+  try {
+    const r = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } });
+    if (!r.ok) return undefined;
+    const j = (await r.json()) as { external?: Record<string, boolean> };
+    return !!j.external?.google;
+  } catch {
+    return undefined;
+  }
+}

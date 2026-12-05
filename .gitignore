@@ -51,3 +51,6 @@ modules/*/android/.cxx/
 # icon renders
 assets/icon-src/*.png
 assets/icon-src/*.html
+
+# store uploads
+release/

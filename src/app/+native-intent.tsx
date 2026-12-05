@@ -1,3 +1,4 @@
+import { isAuthReturn, saveAuthLink } from '../lib/authReturn';
 import { deliver, isOAuthReturn } from '../lib/oauthReturn';
 import { importRouteFor, isIncomingFile } from '../lib/statsInbox';
 
@@ -8,6 +9,8 @@ import { importRouteFor, isIncomingFile } from '../lib/statsInbox';
  */
 export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }) {
   try {
+    // Email links and Google sign-in: keep the whole link (errors come after '#'), then open the screen.
+    if (isAuthReturn(path)) saveAuthLink(path);
     if (isOAuthReturn(path)) {
       deliver(path);
       return initial ? '/oauth' : null;

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { AuthShell, Field, Notice, PasswordField, TextLink } from '../components/AuthForm';
+import { AuthShell, GoogleSignIn, Field, Notice, PasswordField, TextLink } from '../components/AuthForm';
 import { Button } from '../components/ui';
 import { friendlyAuthError, validEmail } from '../lib/accountRules';
 import { useAuth } from '../store/AuthContext';
@@ -28,6 +28,7 @@ export default function SignIn() {
 
   return (
     <AuthShell title="Sign in to Benched Parents" subtitle="All your kids' games in one place.">
+      <GoogleSignIn />
       <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false}
         keyboardType="email-address" autoComplete="email" textContentType="emailAddress" placeholder="you@example.com" />
       <PasswordField label="Password" value={password} onChangeText={setPassword} autoComplete="current-password"

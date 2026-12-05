@@ -8,11 +8,13 @@ import { Notice, PasswordField, TextLink } from './AuthForm';
 import { Button } from './ui';
 
 /** What to say when a fingerprint scan didn't unlock; nothing when the parent just cancelled. */
-function scanMessage(error: string | undefined): string | undefined {
+function scanMessage(error: string | undefined, hasPassword = true): string | undefined {
   if (!error || error === 'user_cancel' || error === 'system_cancel' || error === 'app_cancel') return undefined;
-  if (error === 'lockout') return 'Too many tries. Wait 30 seconds, or use your password.';
-  if (error === 'not_enrolled' || error === 'not_available' || error === 'passcode_not_set') return "Fingerprint isn't set up on this phone. Use your password.";
-  return "Fingerprint didn't work. Try again, or use your password.";
+  // A Google account without a password: the way back in is signing out and in with Google.
+  const other = hasPassword ? 'use your password' : 'sign out and sign in with Google again';
+  if (error === 'lockout') return `Too many tries. Wait 30 seconds, or ${other}.`;
+  if (error === 'not_enrolled' || error === 'not_available' || error === 'passcode_not_set') return `Fingerprint isn't set up on this phone. ${other[0].toUpperCase()}${other.slice(1)}.`;
+  return `Fingerprint didn't work. Try again, or ${other}.`;
 }
 
 /**
@@ -29,7 +31,7 @@ export function LockScreen() {
   const [scanError, setScanError] = useState<string>();
   const scan = () => {
     setScanError(undefined);
-    auth.unlock().then((e) => setScanError(scanMessage(e))).catch(() => setScanError(scanMessage('unknown')));
+    auth.unlock().then((e) => setScanError(scanMessage(e, auth.hasPassword))).catch(() => setScanError(scanMessage('unknown', auth.hasPassword)));
   };
   useEffect(() => {
     if (!auth.locked) { asked.current = false; return; }
@@ -72,7 +74,7 @@ export function LockScreen() {
           <>
             {!!scanError && <Notice kind="error">{scanError}</Notice>}
             <Button title="Unlock" icon="finger-print" onPress={scan} />
-            <TextLink title="Use password instead" onPress={() => setUsePassword(true)} />
+            {auth.hasPassword && <TextLink title="Use password instead" onPress={() => setUsePassword(true)} />}
           </>
         )}
         <TextLink title="Sign out" onPress={() => { auth.signOut().catch(() => {}); }} />

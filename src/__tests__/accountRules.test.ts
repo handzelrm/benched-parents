@@ -1,5 +1,5 @@
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
-import { friendlyAuthError, lockAfterMs, parseAuthLink, passwordProblem, shouldRelock, usernameProblem, validEmail } from '../lib/accountRules';
+import { friendlyAuthError, isGeneratedUsername, lockAfterMs, parseAuthLink, passwordProblem, shouldRelock, usernameProblem, validEmail } from '../lib/accountRules';
 
 describe('account rules', () => {
   it('checks usernames like the database does', () => {
@@ -24,7 +24,7 @@ describe('account rules', () => {
     expect(friendlyAuthError({ message: 'Database error saving new user' })).toMatch(/username/);
   });
   it('reads email links back into the app', () => {
-    expect(parseAuthLink('sideline://auth-callback?next=reset&code=abc')).toEqual({ code: 'abc', reset: true, error: undefined });
+    expect(parseAuthLink('sideline://auth-callback?next=reset&code=abc')).toEqual({ code: 'abc', reset: true, google: false, error: undefined });
     expect(parseAuthLink('sideline://auth-callback?code=xyz')).toMatchObject({ code: 'xyz', reset: false });
     expect(parseAuthLink('sideline://auth-callback#error=access_denied&error_description=Email+link+is+invalid+or+has+expired').error)
       .toBe('Email link is invalid or has expired');
@@ -48,5 +48,26 @@ describe('rink wifi posts', () => {
     expect(wifiProblem({ network: '  ', password: 'x', note: '' })).toMatch(/network name/);
     expect(wifiProblem({ network: 'a'.repeat(65), password: '', note: '' })).toMatch(/64/);
     expect(wifiProblem({ network: 'Rink', password: '', note: 'n'.repeat(201) })).toMatch(/200/);
+  });
+});
+
+describe('Google sign-in', () => {
+  it('spots the placeholder username a Google sign-up gets (migration 0009)', () => {
+    expect(isGeneratedUsername('user_3f9a1c2b7d')).toBe(true);
+    expect(isGeneratedUsername('user_3f9a1c2b')).toBe(true);
+    expect(isGeneratedUsername('user_rinkside')).toBe(false);
+    expect(isGeneratedUsername('rinkside_mom')).toBe(false);
+    expect(isGeneratedUsername(undefined)).toBe(false);
+  });
+
+  it('reads the code from the Google return link', () => {
+    expect(parseAuthLink('sideline://auth-callback?next=google&code=abc123')).toEqual({ code: 'abc123', reset: false, google: true, error: undefined });
+    expect(parseAuthLink('sideline://auth-callback?next=google#error=server_error&error_description=Database+error+saving+new+user').error).toBe('Database error saving new user');
+    expect(parseAuthLink('sideline://auth-callback?next=google&error=access_denied&error_description=Access+denied').error).toBe('Access denied');
+  });
+
+  it('explains Google errors in plain words', () => {
+    expect(friendlyAuthError(new Error('Unsupported provider: provider is not enabled'))).toMatch(/isn't turned on/);
+    expect(friendlyAuthError(new Error('Access denied'))).toMatch(/cancelled/);
   });
 });

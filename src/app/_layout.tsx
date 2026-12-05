@@ -70,6 +70,8 @@ function AppStack() {
   useAlertTaps();
   useLaunchFile();
   const inApp = !auth.enabled || auth.signedIn || !auth.ready;
+  // Signed in with Google for the first time: pick a username before the app opens.
+  const pickName = inApp && auth.enabled && auth.signedIn && auth.needsUsername;
   return (
     <>
         <Stack
@@ -81,7 +83,7 @@ function AppStack() {
             headerBackButtonDisplayMode: 'minimal',
           }}
         >
-          <Stack.Protected guard={inApp}>
+          <Stack.Protected guard={inApp && !pickName}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="chat/[id]" options={{ title: 'Chat' }} />
           <Stack.Screen name="event/[id]" options={{ title: 'Event' }} />
@@ -96,6 +98,9 @@ function AppStack() {
           <Stack.Screen name="carpool/new" options={{ title: 'Carpool post', presentation: 'modal' }} />
           <Stack.Screen name="compose" options={{ title: 'New message board post', presentation: 'modal' }} />
           <Stack.Screen name="reset-password" options={{ title: 'Password' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={pickName}>
+            <Stack.Screen name="choose-username" options={{ headerShown: false }} />
           </Stack.Protected>
           <Stack.Protected guard={!inApp}>
             <Stack.Screen name="sign-in" options={{ headerShown: false }} />

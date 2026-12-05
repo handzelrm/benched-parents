@@ -45,10 +45,11 @@ Benched Parents is free with no ads. If it helps your family, you can [buy the d
 Built with Expo (React Native + TypeScript).
 
 1. `npm install`
-2. Create a [Supabase](https://supabase.com) project. In its SQL Editor, run each file in `supabase/migrations` in order (`0001` → `0008`).
+2. Create a [Supabase](https://supabase.com) project. In its SQL Editor, run each file in `supabase/migrations` in order (`0001` → `0009`).
 3. Copy `.env.example` to `.env` and fill in your project's URL and **publishable** key. Never use the secret or service_role key in the app.
-4. Optional, for the TeamSnap API (RSVP): register an app with TeamSnap and add `EXPO_PUBLIC_TEAMSNAP_CLIENT_ID=...` to `.env` (redirect URI `sideline://oauth`). Without it, TeamSnap works through calendar links.
-5. Run it: `npx expo run:android` or `npx expo run:ios`.
+4. Optional, Google sign-in: follow "Google sign-in" in [docs/STORE.md](docs/STORE.md) (a Google Cloud OAuth client, then Supabase → Authentication → Providers → Google). Without it, the "Continue with Google" button says it isn't turned on yet.
+5. Optional, for the TeamSnap API (RSVP): register an app with TeamSnap and add `EXPO_PUBLIC_TEAMSNAP_CLIENT_ID=...` to `.env` (redirect URI `sideline://oauth`). Without it, TeamSnap works through calendar links.
+6. Run it: `npx expo run:android` or `npx expo run:ios`.
 
 Release builds: `npx expo prebuild -p android`, then `cd android && ./gradlew assembleRelease` (APK) or `bundleRelease` (Play Store). Signing settings go in `~/.gradle/gradle.properties` as `SIDELINE_RELEASE_STORE_FILE`, `SIDELINE_RELEASE_STORE_PASSWORD`, `SIDELINE_RELEASE_KEY_ALIAS` and `SIDELINE_RELEASE_KEY_PASSWORD`; without them the build is debug-signed.
 

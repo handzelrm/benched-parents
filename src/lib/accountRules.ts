@@ -12,6 +12,9 @@ export function usernameProblem(name: string): string | undefined {
   return undefined;
 }
 
+/** The placeholder name an account gets when it was made without one (Google sign-up, dashboard): see migration 0009. */
+export const isGeneratedUsername = (name: string | undefined) => !!name && /^user_[0-9a-f]{8,10}$/.test(name);
+
 export const validEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
 
 /** Why a password isn't good enough, or undefined. Length matters most; obvious ones are refused. */
@@ -35,6 +38,8 @@ export function friendlyAuthError(e: unknown): string {
   if (m.includes('rate limit') || m.includes('too many')) return 'Too many tries. Wait a few minutes and try again.';
   if (m.includes('pwned') || m.includes('leaked') || m.includes('weak')) return 'That password has shown up in data leaks. Pick a different one.';
   if (m.includes('same password') || m.includes('different from the old')) return 'Pick a password different from your old one.';
+  if (m.includes('provider is not enabled') || m.includes('unsupported provider')) return "Google sign-in isn't turned on for Benched Parents yet. Use your email and password.";
+  if (m.includes('access_denied') || m.includes('access denied')) return 'Google sign-in was cancelled.';
   if (m.includes('network') || m.includes('fetch')) return "Couldn't reach Benched Parents' server. Check your connection.";
   return msg || 'Something went wrong.';
 }
@@ -43,15 +48,16 @@ export function friendlyAuthError(e: unknown): string {
  * The email link back into the app: "sideline://auth-callback?next=reset&code=…". Returns the
  * one-time code, whether it's a password reset, and any error Supabase put in the link.
  */
-export function parseAuthLink(link: string): { code?: string; reset: boolean; error?: string } {
+export function parseAuthLink(link: string): { code?: string; reset: boolean; google: boolean; error?: string } {
   const q = link.includes('?') ? link.slice(link.indexOf('?') + 1).split('#')[0] : '';
   const hash = link.includes('#') ? link.slice(link.indexOf('#') + 1) : '';
   const p = new URLSearchParams(q);
   const h = new URLSearchParams(hash);
-  const error = p.get('error_description') ?? h.get('error_description') ?? undefined;
+  const error = p.get('error_description') ?? h.get('error_description') ?? p.get('error') ?? h.get('error') ?? undefined;
   return {
     code: p.get('code') ?? undefined,
     reset: p.get('next') === 'reset' || p.get('type') === 'recovery' || h.get('type') === 'recovery',
+    google: p.get('next') === 'google',
     error: error?.replace(/\+/g, ' '),
   };
 }

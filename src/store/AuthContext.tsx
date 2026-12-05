@@ -1,10 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
 import * as LocalAuthentication from 'expo-local-authentication';
+import * as WebBrowser from 'expo-web-browser';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { DEFAULT_LOCK_AFTER, lockAfterMs, shouldRelock, type LockAfter } from '../lib/accountRules';
-import { AUTH_REDIRECT, accountsEnabled, supabase } from '../lib/supabase';
+import { DEFAULT_LOCK_AFTER, isGeneratedUsername, lockAfterMs, parseAuthLink, shouldRelock, type LockAfter } from '../lib/accountRules';
+import { AUTH_REDIRECT, accountsEnabled, googleSignInEnabled, supabase } from '../lib/supabase';
 
 const BIOMETRIC_KEY = 'sideline:auth:biometric';
 const LOCK_AFTER_KEY = 'sideline:auth:lockAfter';
@@ -131,14 +132,60 @@ function useAuthStore() {
     if (error) throw error;
   }, []);
 
-  const finishEmailLink = useCallback(async (code: string) => {
-    const { error } = await need().auth.exchangeCodeForSession(code);
-    if (error) throw error;
-    setLocked(false);
+  // A link's one-time code can arrive twice (Google sign-in on Android: the browser session and the
+  // deep link both get it). Trade each code once and give both callers the same result.
+  const exchanges = useRef(new Map<string, Promise<void>>());
+  const finishEmailLink = useCallback((code: string) => {
+    let p = exchanges.current.get(code);
+    if (!p) {
+      p = (async () => {
+        const { error } = await need().auth.exchangeCodeForSession(code);
+        if (error) throw error;
+        setLocked(false);
+      })();
+      exchanges.current.set(code, p);
+    }
+    return p;
   }, []);
 
+  /**
+   * Opens Google's sign-in page in a browser tab (through Supabase) and signs in when it comes
+   * back. A first Google sign-in creates the account. Resolves false if the parent closed the tab.
+   */
+  const signInWithGoogle = useCallback(async (): Promise<boolean> => {
+    const sb = need();
+    if ((await googleSignInEnabled()) === false) throw new Error('provider is not enabled');
+    const { data, error } = await sb.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: `${AUTH_REDIRECT}?next=google`, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
+    });
+    if (error) throw error;
+    const r = await WebBrowser.openAuthSessionAsync(data.url, AUTH_REDIRECT);
+    if (r.type !== 'success') return false;
+    const link = parseAuthLink(r.url);
+    if (link.error) throw new Error(link.error);
+    if (!link.code) throw new Error('Google sign-in did not finish. Try again.');
+    await finishEmailLink(link.code);
+    return true;
+  }, [finishEmailLink]);
+
+  /** Picks a new username (Google sign-ups start with a generated one). */
+  const changeUsername = useCallback(async (name: string) => {
+    const sb = need();
+    const id = session?.user.id;
+    if (!id) throw new Error('Not signed in.');
+    const n = name.trim();
+    const { data: free, error: e1 } = await sb.rpc('username_available', { name: n });
+    if (e1) throw e1;
+    if (!free) throw new Error('That username is taken. Pick another.');
+    const { error } = await sb.from('profiles').update({ username: n }).eq('id', id);
+    if (error) throw /duplicate|unique/i.test(error.message) ? new Error('That username was just taken. Pick another.') : error;
+    setProfile({ id, username: n });
+  }, [session]);
+
   const updatePassword = useCallback(async (password: string) => {
-    const { error } = await need().auth.updateUser({ password });
+    // has_password lets a Google account that adds a password unlock with it too.
+    const { error } = await need().auth.updateUser({ password, data: { has_password: true } });
     if (error) throw error;
   }, []);
 
@@ -189,8 +236,13 @@ function useAuthStore() {
     return r.error;
   }, []);
 
+  // Accounts made with Google have no password until the parent adds one.
+  const providers = session?.user.app_metadata?.providers as string[] | undefined;
+  const hasPassword = !providers || providers.includes('email') || session?.user.user_metadata?.has_password === true;
+
   return {
     enabled: accountsEnabled, ready, session, signedIn: !!session, email: session?.user.email, username,
+    needsUsername: isGeneratedUsername(username), hasPassword, signInWithGoogle, changeUsername,
     biometric, locked: locked && !!session && biometric, lockAfter, setLockAfter, lastEmail, unlockWithPassword,
     signUp, signIn, signOut, sendReset, resendConfirm, finishEmailLink, updatePassword, deleteAccount,
     biometricLabel, setBiometric, unlock,

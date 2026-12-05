@@ -29,6 +29,16 @@
 
 Package name and bundle ID: `app.benchedparents` (changed from `app.sideline.family` before the first Play upload; it can never change once on Play). The link scheme stays `sideline://`, because it is registered with TeamSnap and Supabase; users never see it.
 
+## Google sign-in (one-time setup)
+"Continue with Google" on the sign-in and sign-up screens goes through Supabase: Google's page opens in a browser tab and comes back on `sideline://auth-callback?next=google`. No extra native code or SHA-1 fingerprints are needed.
+1. Run `supabase/migrations/0009_username_fallback.sql` first: without it, a Google sign-up fails with "Database error saving new user". Google accounts start with a name like `user_3f9a1c2b7d` and the app asks them to pick a username.
+2. Google Cloud console → APIs & Services → **OAuth consent screen** (Google Auth Platform): app name Benched Parents, user support email, the privacy policy URL, audience **External**, scopes only `email`, `profile`, `openid`. Then **Publish app** so anyone can sign in (with only these scopes Google doesn't need a full review).
+3. **Credentials → Create credentials → OAuth client ID → Web application**. Authorized redirect URI: `https://<your-project>.supabase.co/auth/v1/callback` (Supabase shows the exact one on its Google provider page).
+4. Supabase → Authentication → Sign In / Providers → **Google**: turn it on, paste the client ID and secret, save.
+5. Keep `sideline://**` in Supabase → Authentication → URL Configuration → Redirect URLs.
+
+Someone who already has an email account with the same Gmail address signs in to that same account with Google (Supabase links them).
+
 ## Before either store
 1. Host `docs/privacy.html` and `docs/delete-account.html` at public URLs (GitHub Pages, Netlify drop, or Supabase Storage all work). Replace `CONTACT_EMAIL` in privacy.html first.
 2. In Supabase → Authentication → URL Configuration, keep `sideline://**` in Redirect URLs.
@@ -48,6 +58,7 @@ Output: `android/app/build/outputs/bundle/release/app-release.aab`. Upload it wi
 - Account deletion: yes, in-app (Family → Account → Delete account) and the hosted delete-account.html URL.
 - Ads: no. Target audience: 18+ (parents). Not a news or government app.
 - Data safety:
+  - Google sign-in adds nothing new: the name it sends is covered by **Name** (optional), the email by **Email address**.
   - Collected: **Email address** (account management), **User IDs / username** (account management, app functionality), **Other user-generated content** (rink ratings, Wi-Fi posts, carpool board posts and replies, game details, snack/tailgate sign-ups, team photo/video/donation links; app functionality; optional), **Name** (kids' first names when family sharing is on; parents' and kids' first names in a family profile; optional), **Other app activity** (carpool, team assignments and gear checklist when family sharing is on; which teams are connected, for the carpool board; reports and blocks; optional), **Phone number** (only when a parent shares it with one other parent on a carpool post; app functionality; optional).
   - Calendar: Benched Parents writes events to calendars it creates and reads only those; nothing from the calendar is collected.
   - Shared with third parties: none. (Supabase is a service provider, which Play doesn't count as sharing.)

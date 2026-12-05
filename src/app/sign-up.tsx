@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AuthShell, Field, Notice, PasswordField, TextLink } from '../components/AuthForm';
+import { AuthShell, GoogleSignIn, Field, Notice, PasswordField, TextLink } from '../components/AuthForm';
 import { Button } from '../components/ui';
 import { friendlyAuthError, passwordProblem, usernameProblem, validEmail } from '../lib/accountRules';
 import { supabase } from '../lib/supabase';
@@ -59,6 +59,7 @@ export default function SignUp() {
 
   return (
     <AuthShell title="Create your account" subtitle="Your username is what other parents see on rink ratings.">
+      <GoogleSignIn />
       <Field label="Username" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false}
         autoComplete="username-new" placeholder="e.g. rinkside_mom" error={nameErr} hint="3–24 letters, numbers, dots or underscores." />
       <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false}

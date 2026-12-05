@@ -2,6 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { friendlyAuthError } from '../lib/accountRules';
+import { useAuth } from '../store/AuthContext';
 import { C } from '../theme';
 import { KeyboardScrollView } from './KeyboardScrollView';
 
@@ -56,7 +58,46 @@ export function Notice({ kind = 'info', children }: { kind?: 'info' | 'error' | 
   return <View style={[s.notice, { backgroundColor: bg }]}><Text style={{ color: fg, fontSize: 14, lineHeight: 20 }}>{children}</Text></View>;
 }
 
+/**
+ * "Continue with Google", then a divider before the email form. The first Google sign-in creates
+ * the account; it signs in to an existing account with the same Gmail address.
+ */
+export function GoogleSignIn() {
+  const auth = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const go = async () => {
+    setBusy(true); setError(undefined);
+    try {
+      await auth.signInWithGoogle();
+    } catch (e) {
+      setError(friendlyAuthError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <Pressable onPress={go} disabled={busy} accessibilityRole="button" accessibilityLabel="Continue with Google"
+        style={({ pressed }) => [s.google, { opacity: busy ? 0.6 : pressed ? 0.8 : 1 }]}>
+        <Ionicons name="logo-google" size={18} color={C.text} />
+        <Text style={s.googleText}>{busy ? 'Opening Google…' : 'Continue with Google'}</Text>
+      </Pressable>
+      {!!error && <Notice kind="error">{error}</Notice>}
+      <View style={s.orRow} accessible={false}>
+        <View style={s.orLine} /><Text style={s.orText}>or use email</Text><View style={s.orLine} />
+      </View>
+    </>
+  );
+}
+
 const s = StyleSheet.create({
+  google: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 48, borderRadius: 12,
+    borderWidth: 1, borderColor: C.line, backgroundColor: C.card },
+  googleText: { fontSize: 16, fontWeight: '700', color: C.text },
+  orRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 2 },
+  orLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: C.line },
+  orText: { color: C.sub, fontSize: 13 },
   page: { paddingHorizontal: 24, gap: 6, flexGrow: 1 },
   logo: { width: 64, height: 64, borderRadius: 16, alignSelf: 'center', marginBottom: 10 },
   title: { fontSize: 26, fontWeight: '800', color: C.text, textAlign: 'center' },

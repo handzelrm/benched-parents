@@ -67,7 +67,7 @@ export function AccountCard() {
         <Text style={[s.meta, { paddingLeft: 34 }]}>You stay signed in on this phone until you tap Sign out.</Text>
         <Pressable style={s.row} onPress={() => router.push('/reset-password')} accessibilityRole="button">
           <Ionicons name="key-outline" size={22} color={C.sub} />
-          <Text style={[s.label, { flex: 1 }]}>Change password</Text>
+          <Text style={[s.label, { flex: 1 }]}>{auth.hasPassword ? 'Change password' : 'Add a password'}</Text>
           <Ionicons name="chevron-forward" size={18} color={C.faint} />
         </Pressable>
         <Pressable style={s.row} onPress={() => auth.signOut()} accessibilityRole="button">
