@@ -96,7 +96,7 @@ export function GameDetailsCard({ event }: { event: SportEvent }) {
               <Text style={[s.btnText, { color: C.accent }]}>Cancel</Text>
             </Pressable>
           </View>
-          <Text style={s.meta}>Everyone on the team using Sideline sees these.</Text>
+          <Text style={s.meta}>Everyone on the team using Benched Parents sees these.</Text>
         </View>
       )}
     </Card>

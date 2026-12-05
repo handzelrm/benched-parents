@@ -14,7 +14,7 @@ async function purgeNowAndThen() {
   await purgeOldPosts().catch(() => {});
 }
 
-/** The carpool board for these teams, reloaded when Sideline comes back to the front. */
+/** The carpool board for these teams, reloaded when Benched Parents comes back to the front. */
 export function useCarpoolBoard(teamKeys: string[], enabled: boolean) {
   const [posts, setPosts] = useState<CarpoolPost[]>();
   const [contacts, setContacts] = useState<CarpoolContact[]>([]);

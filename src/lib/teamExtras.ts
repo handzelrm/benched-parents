@@ -2,7 +2,7 @@ import type { SportEvent } from '../domain/types';
 import { supabase } from './supabase';
 
 /**
- * Things team parents share in Sideline (0008_team_extras.sql), seen only by Sideline parents with
+ * Things team parents share in Benched Parents (0008_team_extras.sql), seen only by Benched Parents users with
  * the team connected: game details (jersey, locker room, rink or field), who's bringing the kid
  * snack and what to the tailgate, and links to the team's photo albums and videos.
  */
@@ -220,7 +220,7 @@ export async function removeMedia(id: string): Promise<void> {
 export function extrasError(e: unknown): string {
   const m = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e);
   if (/could not find the table|(event_details|event_signups|team_media_links).*does not exist/i.test(m)) return 'The server needs its latest setup (0008_team_extras.sql) for this.';
-  if (/row-level security/i.test(m)) return "You can only do this for teams you've connected in Sideline.";
+  if (/row-level security/i.test(m)) return "You can only do this for teams you've connected in Benched Parents.";
   if (/network request failed|fetch/i.test(m)) return 'No connection. Try again when you’re online.';
   return m;
 }

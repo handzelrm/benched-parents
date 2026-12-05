@@ -1,11 +1,40 @@
-# Publishing Sideline
+# Publishing Benched Parents
+
+## Store listing
+
+- **App name:** Benched Parents
+- **Tagline:** All your kids' games in one place (sign-in screen, Play listing). It's 33 characters, over the App Store's 30-character subtitle limit: use "Every kid's games in one place" (30) there.
+- **Short description (Play, 80 characters):** Every kid, team and game in one hub. Because you live on the sidelines now.
+- **Full description:**
+
+> You used to have hobbies. Now you have a folding chair, a cooler of orange slices, and a minivan that smells like cleats.
+>
+> Benched Parents is the hub for parents who spend every weekend at a field, court or rink. Put every kid, team, practice and game in one calendar, so you can stop juggling five apps and three group chats.
+>
+> What you get
+> • One calendar for every kid and every team
+> • Game and practice reminders, so you're never at the wrong field
+> • Carpool and snack-duty sign-ups, because someone has to bring the juice boxes
+> • Schedule changes in one place, not buried in a 47-message thread
+> • Directions to every field, gym and rink
+> • Shared access for the other parent, grandparents and anyone else on drive duty
+>
+> Perfect for parents who:
+> • Have more than one kid in more than one sport
+> • Have said "wait, which field?" in the car
+> • Consider "lawn chair" a personal accessory
+> • Haven't had a free Saturday since September
+>
+> Your kids play the game. You run the logistics. Benched Parents keeps the schedule straight, so all you have to do is show up and cheer.
+
+The package name stays `app.sideline.family` and the link scheme `sideline://`: changing either would make it a different app, and the scheme is registered with TeamSnap and Supabase. Neither is shown to users.
 
 ## Before either store
 1. Host `docs/privacy.html` and `docs/delete-account.html` at public URLs (GitHub Pages, Netlify drop, or Supabase Storage all work). Replace `CONTACT_EMAIL` in privacy.html first.
 2. In Supabase → Authentication → URL Configuration, keep `sideline://**` in Redirect URLs.
 
 ## Google Play
-Sideline uses no accessibility service, so the same build goes to your phone and to Play:
+Benched Parents uses no accessibility service, so the same build goes to your phone and to Play:
 
 ```bash
 npx expo prebuild -p android --no-install
@@ -20,7 +49,7 @@ Output: `android/app/build/outputs/bundle/release/app-release.aab`. Upload it wi
 - Ads: no. Target audience: 18+ (parents). Not a news or government app.
 - Data safety:
   - Collected: **Email address** (account management), **User IDs / username** (account management, app functionality), **Other user-generated content** (rink ratings, Wi-Fi posts, carpool board posts and replies, game details, snack/tailgate sign-ups, team photo/video/donation links; app functionality; optional), **Name** (kids' first names when family sharing is on; parents' and kids' first names in a family profile; optional), **Other app activity** (carpool, team assignments and gear checklist when family sharing is on; which teams are connected, for the carpool board; reports and blocks; optional), **Phone number** (only when a parent shares it with one other parent on a carpool post; app functionality; optional).
-  - Calendar: Sideline writes events to calendars it creates and reads only those; nothing from the calendar is collected.
+  - Calendar: Benched Parents writes events to calendars it creates and reads only those; nothing from the calendar is collected.
   - Shared with third parties: none. (Supabase is a service provider, which Play doesn't count as sharing.)
   - Encrypted in transit: yes. Users can request deletion: yes.
   - Location: approximate location is read once if the parent sets home for drive times, and stays on the phone (not collected). Rink addresses are looked up with the phone's geocoder.
@@ -36,15 +65,15 @@ Output: `android/app/build/outputs/bundle/release/app-release.aab`. Upload it wi
 
 **Location permission**: approximate (coarse) only, foreground only, requested when the parent taps "Set home to where I am now" for leave-by reminders. Fine and background location are removed from the manifest. Declare it in Data safety as not collected (it stays on the phone).
 
-**Home-screen widget**: "Sideline · Up next" (Android only).
+**Home-screen widget**: "Benched Parents · Up next" (Android only).
 
 **Testing**: a new personal developer account must run a closed test with 12 testers for 14 days before production access.
 
 ## iPhone (App Store)
-Needs an Apple Developer account ($99/yr). In Xcode open `ios/Sideline.xcworkspace`, pick your team under Signing & Capabilities, set the bundle id `app.sideline.family`, then Product → Archive → Distribute → App Store Connect. TestFlight works before review.
+Needs an Apple Developer account ($99/yr). In Xcode open `ios/Benched Parents.xcworkspace`, pick your team under Signing & Capabilities, set the bundle id `app.sideline.family`, then Product → Archive → Distribute → App Store Connect. TestFlight works before review.
 
-What's different on iPhone: iOS doesn't let apps read other apps' notifications, so GameChanger/TeamSnap chat capture isn't available; Chats shows what TeamSnap's API provides. Opening a GameSheet export uses the share sheet (Share → Sideline) or Import file on the roster.
+What's different on iPhone: iOS doesn't let apps read other apps' notifications, so GameChanger/TeamSnap chat capture isn't available; Chats shows what TeamSnap's API provides. Opening a GameSheet export uses the share sheet (Share → Benched Parents) or Import file on the roster.
 
 App Privacy answers: Contact Info → Email (linked to the user, app functionality); Identifiers → User ID (username). No tracking.
 
-**Donations**: team donation links open the team's own fundraiser in the browser; no money passes through Sideline, so Play's Payments policy doesn't apply to them. "Support the developer" (Family tab near the top, and a one-line link at the bottom of Today; src/lib/config.ts `DONATION_URL`, empty hides it) opens Buy Me a Coffee, a tip for the app itself: it's shown on Android only, because Apple requires in-app purchase for tips to an app. Before turning it on for Play, check the current Payments policy: it may require Play Billing for tips to an app's developer, even voluntary ones that unlock nothing.
+**Donations**: team donation links open the team's own fundraiser in the browser; no money passes through Benched Parents, so Play's Payments policy doesn't apply to them. "Support the developer" (Family tab near the top, and a one-line link at the bottom of Today; src/lib/config.ts `DONATION_URL`, empty hides it) opens Buy Me a Coffee, a tip for the app itself: it's shown on Android only, because Apple requires in-app purchase for tips to an app. Before turning it on for Play, check the current Payments policy: it may require Play Billing for tips to an app's developer, even voluntary ones that unlock nothing.

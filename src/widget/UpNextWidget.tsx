@@ -13,7 +13,7 @@ export function UpNextWidget({ items, now = new Date() }: { items: WidgetItem[];
       <FlexWidget clickAction="OPEN_APP" style={{ height: 'match_parent', width: 'match_parent', backgroundColor: BG, borderRadius: 18, padding: 14, justifyContent: 'center' }}>
         <TextWidget text="SIDELINE" style={{ fontSize: 11, color: SUB, fontWeight: '700' }} />
         <TextWidget text="Nothing coming up" style={{ fontSize: 16, color: '#FFFFFF', fontWeight: '700' }} />
-        <TextWidget text="Open Sideline to refresh" style={{ fontSize: 12, color: SUB }} />
+        <TextWidget text="Open Benched Parents to refresh" style={{ fontSize: 12, color: SUB }} />
       </FlexWidget>
     );
   }

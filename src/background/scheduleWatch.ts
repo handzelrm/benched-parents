@@ -17,7 +17,7 @@ import { adapterFor } from '../providers';
 /**
  * Schedule-change alerts. A background task (Android WorkManager / iOS BGTaskScheduler, roughly
  * every 30 minutes when the phone allows) re-fetches every account's schedule and compares it with
- * the last snapshot. Snapshots are kept apart from Sideline's main data, and in-app syncs update
+ * the last snapshot. Snapshots are kept apart from Benched Parents' main data, and in-app syncs update
  * them too (without alerting), so alerts are only for changes the user hasn't seen in the app.
  */
 
@@ -284,7 +284,7 @@ async function notify(changes: Change[], teams: Team[], state: SavedState): Prom
       await Notifications.scheduleNotificationAsync({
         content: {
           title: `${who}: ${list.length} schedule changes`,
-          body: 'Open Sideline to see the updated schedule.',
+          body: 'Open Benched Parents to see the updated schedule.',
           data: { url: '/schedule' },
         },
         trigger: Platform.OS === 'android' ? { channelId: CHANNEL_ID } : null,

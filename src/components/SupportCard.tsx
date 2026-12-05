@@ -9,7 +9,7 @@ import { Card } from './ui';
 const shown = () => !!DONATION_URL && Platform.OS !== 'ios';
 const openDonation = () => WebBrowser.openBrowserAsync(DONATION_URL).catch(() => Linking.openURL(DONATION_URL));
 
-/** Family tab: an optional tip for Sideline's developer, opened in the browser. */
+/** Family tab: an optional tip for Benched Parents' developer, opened in the browser. */
 export function SupportCard() {
   if (!shown()) return null;
   return (
@@ -18,7 +18,7 @@ export function SupportCard() {
         <Ionicons name="cafe" size={24} color="#C77700" />
         <View style={{ flex: 1 }}>
           <Text style={s.title}>Support the developer</Text>
-          <Text style={s.meta}>Sideline is free with no ads. If it helps your family, buy me a coffee. Totally optional: it doesn't unlock anything.</Text>
+          <Text style={s.meta}>Benched Parents is free with no ads. If it helps your family, buy me a coffee. Totally optional: it doesn't unlock anything.</Text>
         </View>
         <Ionicons name="open-outline" size={18} color={C.accent} />
       </Pressable>
@@ -32,7 +32,7 @@ export function SupportLink() {
   return (
     <Pressable onPress={openDonation} style={s.link} accessibilityRole="link" accessibilityLabel="Support the developer on Buy Me a Coffee">
       <Ionicons name="cafe-outline" size={16} color={C.sub} />
-      <Text style={s.linkText}>Enjoying Sideline? <Text style={{ color: C.accent, fontWeight: '700' }}>Buy the developer a coffee</Text></Text>
+      <Text style={s.linkText}>Enjoying Benched Parents? <Text style={{ color: C.accent, fontWeight: '700' }}>Buy the developer a coffee</Text></Text>
     </Pressable>
   );
 }

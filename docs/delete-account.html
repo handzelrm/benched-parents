@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Delete your Sideline account</title>
+<title>Delete your Benched Parents account</title>
 <style>
   body { font: 16px/1.55 system-ui, -apple-system, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px 18px 60px; color: #1b1f24; }
   h1 { font-size: 26px; }
@@ -19,8 +19,8 @@
 </style>
 </head>
 <body>
-<h1>Delete your Sideline account</h1>
-<p>Sign in to permanently delete your Sideline account. This deletes:</p>
+<h1>Delete your Benched Parents account</h1>
+<p>Sign in to permanently delete your Benched Parents account. This deletes:</p>
 <ul>
   <li>your email address and password</li>
   <li>your username</li>
@@ -31,7 +31,7 @@
   <li>your family profile, if you made it (one your co-parent made stays with them)</li>
   <li>your place in a shared family (it stays for your co-parent)</li>
 </ul>
-<p>It happens right away and can't be undone. Schedules, chats and stats are kept only on your phone; uninstalling Sideline removes them.</p>
+<p>It happens right away and can't be undone. Schedules, chats and stats are kept only on your phone; uninstalling Benched Parents removes them.</p>
 <p>In the app you can also do this from Family → Account → Delete account.</p>
 
 <form id="f">
@@ -54,16 +54,16 @@
 
   $('f').addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!confirm('Permanently delete this Sideline account? This can\'t be undone.')) return;
+    if (!confirm('Permanently delete this Benched Parents account? This can\'t be undone.')) return;
     $('go').disabled = true;
     try {
       const { error: e1 } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pw').value });
-      if (e1) throw new Error(/invalid/i.test(e1.message) ? 'That email and password don\'t match a Sideline account.' : e1.message);
+      if (e1) throw new Error(/invalid/i.test(e1.message) ? 'That email and password don\'t match a Benched Parents account.' : e1.message);
       const { error: e2 } = await sb.rpc('delete_my_account');
       if (e2) throw e2;
       await sb.auth.signOut({ scope: 'local' });
       $('f').style.display = 'none';
-      show('Your Sideline account has been deleted.', true);
+      show('Your Benched Parents account has been deleted.', true);
     } catch (err) {
       show(err.message || String(err), false);
       $('go').disabled = false;

@@ -25,7 +25,7 @@ export async function phoneCalendarOn(): Promise<boolean> {
   return Platform.OS !== 'web' && (await load()).on;
 }
 
-/** Asks for calendar access; true if Sideline may write to the calendar. */
+/** Asks for calendar access; true if Benched Parents may write to the calendar. */
 export async function turnOnPhoneCalendar(): Promise<boolean> {
   const perm = await Calendar.requestCalendarPermissionsAsync();
   if (!perm.granted) return false;
@@ -33,7 +33,7 @@ export async function turnOnPhoneCalendar(): Promise<boolean> {
   return true;
 }
 
-/** Turns it off and deletes Sideline's calendars (and so every event Sideline added). */
+/** Turns it off and deletes Benched Parents' calendars (and so every event Benched Parents added). */
 export async function turnOffPhoneCalendar(): Promise<void> {
   const s = await load();
   for (const id of Object.values(s.calendars)) await Calendar.deleteCalendarAsync(id).catch(() => {});
@@ -46,15 +46,15 @@ async function sourceFor(): Promise<Partial<Calendar.Calendar>> {
     return { sourceId: def.source.id };
   }
   return {
-    source: { isLocalAccount: true, name: 'Sideline', type: Calendar.SourceType?.LOCAL ?? 'LOCAL' } as Calendar.Source,
-    name: 'sideline', ownerAccount: 'Sideline', accessLevel: Calendar.CalendarAccessLevel.OWNER,
+    source: { isLocalAccount: true, name: 'Benched Parents', type: Calendar.SourceType?.LOCAL ?? 'LOCAL' } as Calendar.Source,
+    name: 'sideline', ownerAccount: 'Benched Parents', accessLevel: Calendar.CalendarAccessLevel.OWNER,
   };
 }
 
 /** The phone calendar for a kid, made if it's missing (or was deleted in the calendar app). */
 async function calendarFor(s: State, cal: string, kids: Kid[]): Promise<string> {
   const kid = kids.find((k) => k.id === cal);
-  const title = kid ? `Sideline · ${kid.name}` : 'Sideline';
+  const title = kid ? `Benched Parents · ${kid.name}` : 'Benched Parents';
   const color = kid?.color ?? C.accent;
   const existing = s.calendars[cal];
   if (existing) {

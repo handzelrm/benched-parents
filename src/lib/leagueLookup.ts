@@ -2,7 +2,7 @@ import type { StatsLink } from './statsLinks';
 
 /**
  * Finding a team's league stats. Leagues publish one page per division (standings, player stats,
- * goalie stats); most hockey leagues embed GameSheet on those pages. Sideline reads the league's
+ * goalie stats); most hockey leagues embed GameSheet on those pages. Benched Parents reads the league's
  * public sitemap to list divisions, and the division page to find its GameSheet season and
  * division, then saves links to them. Nothing is sent to the league but plain page requests.
  */

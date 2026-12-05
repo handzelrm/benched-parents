@@ -2,8 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { StatsLink } from './statsLinks';
 
 /**
- * Stats files handed to Sideline by Android ("Open with Sideline" on a downloaded GameSheet
- * export). Before opening GameSheet's export page, Sideline remembers which team asked, so the
+ * Stats files handed to Benched Parents by Android ("Open with Benched Parents" on a downloaded GameSheet
+ * export). Before opening GameSheet's export page, Benched Parents remembers which team asked, so the
  * file that comes back is imported into that team without asking.
  */
 

@@ -2,7 +2,7 @@ import { supabase } from './supabase';
 
 /**
  * Rink guest Wi-Fi that parents post for everyone (Supabase table rink_wifi, see
- * supabase/migrations/0003_rink_wifi.sql). Visible to every signed-in Sideline user.
+ * supabase/migrations/0003_rink_wifi.sql). Visible to every signed-in Benched Parents user.
  */
 export interface RinkWifi {
   id: string;

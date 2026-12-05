@@ -19,8 +19,8 @@ export function AccountCard() {
     if (on && !ok) Alert.alert('Not turned on', 'The fingerprint check didn’t finish. Try again.');
   };
   const confirmDelete = () => Alert.alert(
-    'Delete your Sideline account?',
-    'Your account and your username go for good. Things kept only on this phone (teams, chats, stats) stay until you remove Sideline.',
+    'Delete your Benched Parents account?',
+    'Your account and your username go for good. Things kept only on this phone (teams, chats, stats) stay until you remove Benched Parents.',
     [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete account', style: 'destructive', onPress: () => auth.deleteAccount().catch((e) => Alert.alert("Couldn't delete the account", friendlyAuthError(e))) },
@@ -43,14 +43,14 @@ export function AccountCard() {
           <View style={{ flex: 1 }}>
             <Text style={s.label}>{bioLabel ? `${bioLabel} unlock` : 'Fingerprint unlock'}</Text>
             <Text style={s.meta}>
-              {bioLabel ? 'Asks when Sideline opens, so you don’t need your password.' : 'Set up a fingerprint in your phone’s Settings to use this.'}
+              {bioLabel ? 'Asks when Benched Parents opens, so you don’t need your password.' : 'Set up a fingerprint in your phone’s Settings to use this.'}
             </Text>
           </View>
           <Switch value={auth.biometric} disabled={!bioLabel} onValueChange={toggleBio} accessibilityLabel="Fingerprint unlock" />
         </View>
         {auth.biometric && (
           <View style={{ paddingLeft: 34, paddingBottom: 6, gap: 6 }}>
-            <Text style={s.meta}>Ask again after Sideline is away for</Text>
+            <Text style={s.meta}>Ask again after Benched Parents is away for</Text>
             <View style={s.chips}>
               {LOCK_AFTER.map((o) => {
                 const on = auth.lockAfter === o.key;

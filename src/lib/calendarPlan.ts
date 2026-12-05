@@ -1,15 +1,15 @@
 import type { Kid, SportEvent } from '../domain/types';
 
 /**
- * What Sideline writes to the phone's calendar: one calendar per kid ("Sideline · Avery", in the
- * kid's colour; "Sideline" for teams with no kid), holding that kid's upcoming events. Pure
+ * What Benched Parents writes to the phone's calendar: one calendar per kid ("Benched Parents · Avery", in the
+ * kid's colour; "Benched Parents" for teams with no kid), holding that kid's upcoming events. Pure
  * planning here; lib/phoneCalendar does the writing.
  */
 export const CAL_HORIZON_DAYS = 90;
 export const NO_KID = '_';
 
 export interface CalEntry {
-  /** Which Sideline calendar: a kid id or NO_KID. */
+  /** Which Benched Parents calendar: a kid id or NO_KID. */
   cal: string;
   title: string;
   startDate: string;
@@ -19,7 +19,7 @@ export interface CalEntry {
   notes?: string;
 }
 
-/** What Sideline already wrote: phone event id and a fingerprint, by Sideline event id. */
+/** What Benched Parents already wrote: phone event id and a fingerprint, by Benched Parents event id. */
 export type Written = Record<string, { id: string; fp: string }>;
 
 export interface CalPlan {
@@ -40,7 +40,7 @@ export function entryFor(e: SportEvent, kids: Kid[], teamName: string | undefine
     endDate: end.toISOString(),
     allDay: !!e.allDay,
     location: e.location?.trim() || undefined,
-    notes: [e.notes?.trim(), 'Added by Sideline. Changes made here are replaced on the next sync.'].filter(Boolean).join('\n\n'),
+    notes: [e.notes?.trim(), 'Added by Benched Parents. Changes made here are replaced on the next sync.'].filter(Boolean).join('\n\n'),
   };
 }
 

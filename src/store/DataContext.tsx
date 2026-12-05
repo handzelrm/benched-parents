@@ -622,7 +622,7 @@ function useDataStore() {
 
   /**
    * Teams whose chat lives in their own app — shown as "open in app" rows on the Chats tab.
-   * TeamSnap teams always get one: Messages and the Message board work in Sideline,
+   * TeamSnap teams always get one: Messages and the Message board work in Benched Parents,
    * but TeamSnap's real-time Team Chat isn't in their public API.
    */
   const teamsWithoutChat = useMemo(() => {

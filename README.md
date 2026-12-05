@@ -1,14 +1,18 @@
-# Sideline
+<img src="assets/icon.png" width="120" alt="Benched Parents icon: a bench with a hockey stick, soccer ball and coffee">
 
-One app for all your kids' team schedules and team chats, from TeamSnap, GameChanger and any team calendar link. Built for hockey families, works for any sport.
+# Benched Parents
+
+**All your kids' games in one place.**
+
+The hub for parents who spend every weekend at a field, court or rink: every kid, team, practice and game in one calendar, plus team chats, carpools and snack sign-ups. Works with TeamSnap, GameChanger and any team calendar link.
 
 ## Install on Android
 
-1. On your Android phone, open the **[latest release](../../releases/latest)** and tap **`Sideline-<version>.apk`** under *Assets* to download it.
+1. On your Android phone, open the **[latest release](../../releases/latest)** and tap **the `.apk` file** under *Assets* to download it.
 2. Open the downloaded file (from the download notification, or **Files → Downloads**).
 3. If Android says it can't install apps from this source, tap **Settings**, turn on **Allow from this source** for your browser (or Files), then go back and tap **Install**.
-4. If Google Play Protect asks, tap **More details → Install anyway**. Sideline isn't on the Play Store yet, so Play Protect doesn't know it.
-5. Open **Sideline**, create an account (or try the sample data), and connect your teams.
+4. If Google Play Protect asks, tap **More details → Install anyway**. Benched Parents isn't on the Play Store yet, so Play Protect doesn't know it.
+5. Open **Benched Parents**, create an account (or try the sample data), and connect your teams.
 
 **Updating:** download the newer APK from Releases and install it the same way. It replaces the old version and keeps your data.
 
@@ -16,7 +20,7 @@ Needs Android 7.0 or newer.
 
 ## iPhone
 
-Not available yet. iPhone apps can't be installed from GitHub: Sideline for iPhone will come through Apple's TestFlight, and then the App Store.
+Not available yet. iPhone apps can't be installed from GitHub: Benched Parents for iPhone will come through Apple's TestFlight, and then the App Store.
 
 ## What it does
 
@@ -34,7 +38,7 @@ Privacy: [docs/privacy.html](docs/privacy.html). Delete your account: [docs/dele
 
 ## Support
 
-Sideline is free with no ads. If it helps your family, you can [buy the developer a coffee](https://buymeacoffee.com/handzelo).
+Benched Parents is free with no ads. If it helps your family, you can [buy the developer a coffee](https://buymeacoffee.com/handzelo).
 
 ## Build it yourself
 
@@ -58,6 +62,6 @@ Checks: `npx tsc --noEmit`, `npx eslint src`, `npx jest`.
 | **TeamSnap / GameChanger calendar link** | ✅ | – | Opens the app |
 | **Any .ics / webcal link** | ✅ | – | – |
 
-GameChanger has no public API, so its schedules come from each team's "Sync to calendar" link. Sideline doesn't use any private APIs.
+GameChanger has no public API, so its schedules come from each team's "Sync to calendar" link. Benched Parents doesn't use any private APIs.
 
 Every source is a `ProviderAdapter` (`src/providers/types.ts`); register new ones in `src/providers/index.ts`.

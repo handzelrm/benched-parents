@@ -106,7 +106,7 @@ export default function Signups() {
             <Text style={[s.btnText, { color: C.accent }]}>Add as needed</Text>
           </Pressable>
         </View>
-        <Text style={s.meta}>Seen by Sideline parents on this team. Coordinate details in your team chat.</Text>
+        <Text style={s.meta}>Seen by parents on this team who use Benched Parents. Coordinate details in your team chat.</Text>
       </Card>
       <Pressable onPress={() => router.back()} style={{ alignItems: 'center' }}><Text style={s.link}>Back to the event</Text></Pressable>
     </KeyboardScrollView>

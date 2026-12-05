@@ -35,7 +35,7 @@ export function friendlyAuthError(e: unknown): string {
   if (m.includes('rate limit') || m.includes('too many')) return 'Too many tries. Wait a few minutes and try again.';
   if (m.includes('pwned') || m.includes('leaked') || m.includes('weak')) return 'That password has shown up in data leaks. Pick a different one.';
   if (m.includes('same password') || m.includes('different from the old')) return 'Pick a password different from your old one.';
-  if (m.includes('network') || m.includes('fetch')) return "Couldn't reach Sideline's server. Check your connection.";
+  if (m.includes('network') || m.includes('fetch')) return "Couldn't reach Benched Parents' server. Check your connection.";
   return msg || 'Something went wrong.';
 }
 
@@ -56,12 +56,12 @@ export function parseAuthLink(link: string): { code?: string; reset: boolean; er
   };
 }
 
-/** How long Sideline can be in the background before fingerprint unlock asks again. */
+/** How long Benched Parents can be in the background before fingerprint unlock asks again. */
 export type LockAfter = '5m' | '1h' | 'restart';
 export const LOCK_AFTER: { key: LockAfter; label: string; ms: number }[] = [
   { key: '5m', label: '5 minutes', ms: 5 * 60 * 1000 },
   { key: '1h', label: '1 hour', ms: 60 * 60 * 1000 },
-  { key: 'restart', label: 'Only when Sideline restarts', ms: Infinity },
+  { key: 'restart', label: 'Only when Benched Parents restarts', ms: Infinity },
 ];
 export const DEFAULT_LOCK_AFTER: LockAfter = '1h';
 export const lockAfterMs = (k: string | null | undefined) => (LOCK_AFTER.find((o) => o.key === k) ?? LOCK_AFTER[1]).ms;

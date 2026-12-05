@@ -17,7 +17,7 @@ const IOS_SCHEME: Partial<Record<ProviderId, string>> = {
 
 /**
  * Opens a team's chat in its own app instead of a webpage.
- * Android: lands in that exact chat when it has had a notification since Sideline started
+ * Android: lands in that exact chat when it has had a notification since Benched Parents started
  * (GameChanger: by conversation; TeamSnap: the chat whose name matches the team). TeamSnap's
  * notification actions are single-use, so after one is used a TeamSnap link opens that team's
  * page instead. Otherwise the app's main screen. Falls back to the website only when the app isn't installed.

@@ -6,7 +6,7 @@ import { useData } from '../store/DataContext';
 import { C } from '../theme';
 import { Card, SectionTitle } from './ui';
 
-/** "Add to your phone's calendar": one calendar per kid, kept up to date by Sideline. */
+/** "Add to your phone's calendar": one calendar per kid, kept up to date by Benched Parents. */
 export function CalendarCard() {
   const d = useData();
   const [on, setOn] = useState(false);
@@ -17,13 +17,13 @@ export function CalendarCard() {
     if (next) {
       const ok = await turnOnPhoneCalendar().catch(() => false);
       if (!ok) {
-        Alert.alert('Calendar access is off', `Allow calendar access for Sideline in ${Platform.OS === 'ios' ? 'iPhone' : 'Android'} settings to add events.`);
+        Alert.alert('Calendar access is off', `Allow calendar access for Benched Parents in ${Platform.OS === 'ios' ? 'iPhone' : 'Android'} settings to add events.`);
         return;
       }
       setOn(true);
       d.syncCalendar();
     } else {
-      Alert.alert('Remove Sideline from your calendar?', "Sideline's calendars and the events it added are deleted from this phone. Your other calendars aren't touched.", [
+      Alert.alert('Remove Benched Parents from your calendar?', "Benched Parents' calendars and the events it added are deleted from this phone. Your other calendars aren't touched.", [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Remove', style: 'destructive', onPress: () => { turnOffPhoneCalendar().then(() => setOn(false)).catch(() => {}); } },
       ]);
@@ -40,7 +40,7 @@ export function CalendarCard() {
             <Text style={s.title}>Add events to your calendar</Text>
             <Text style={s.meta}>
               {on
-                ? `Each kid gets a "Sideline · name" calendar in their colour, kept up to date for the next 3 months.`
+                ? `Each kid gets a "Benched Parents · name" calendar in their colour, kept up to date for the next 3 months.`
                 : 'Shows games and practices in Google Calendar or your phone’s calendar app, one calendar per kid.'}
             </Text>
           </View>

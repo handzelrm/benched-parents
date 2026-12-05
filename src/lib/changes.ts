@@ -1,6 +1,6 @@
 import type { SportEvent } from '../domain/types';
 
-/** What Sideline last saw of each upcoming event, by event id. */
+/** What Benched Parents last saw of each upcoming event, by event id. */
 export type Snapshot = Record<string, { start: string; end?: string; location?: string; title: string; teamId: string }>;
 
 export type ChangeKind = 'new' | 'moved' | 'location' | 'cancelled';
@@ -28,7 +28,7 @@ export function snapshotOf(events: SportEvent[], now = new Date()): Snapshot {
 }
 
 /**
- * Changes between what Sideline saw before and now, for events starting between [now] and
+ * Changes between what Benched Parents saw before and now, for events starting between [now] and
  * [HORIZON_DAYS] ahead. Times are compared as instants, so "…Z" vs "+00:00" isn't a change.
  */
 export function diffSchedule(prev: Snapshot, next: Snapshot, now = new Date(), horizonDays = HORIZON_DAYS): Change[] {

@@ -11,9 +11,9 @@ const LOCK_AFTER_KEY = 'sideline:auth:lockAfter';
 const LAST_EMAIL_KEY = 'sideline:auth:lastEmail';
 
 /**
- * The signed-in Sideline account. Sign-in lasts on this phone until the parent signs out: Supabase
+ * The signed-in Benched Parents account. Sign-in lasts on this phone until the parent signs out: Supabase
  * keeps the session in storage and refreshes it while the app is open. With biometric unlock on,
- * Sideline asks for a fingerprint (or face) when it opens and after the chosen time in the
+ * Benched Parents asks for a fingerprint (or face) when it opens and after the chosen time in the
  * background; the account password unlocks it too, without signing out.
  */
 function useAuthStore() {
@@ -54,7 +54,7 @@ function useAuthStore() {
     if (!supabase || !userId) return;
     supabase.from('profiles').select('username').eq('id', userId).maybeSingle()
       .then(({ data, error }) => {
-        if (error) console.warn('Sideline: could not load username:', error.message);
+        if (error) console.warn('Benched Parents: could not load username:', error.message);
         if (data?.username) setProfile({ id: userId, username: data.username });
       });
   }, [userId, profileTry]);
@@ -167,7 +167,7 @@ function useAuthStore() {
   /** Turns biometric unlock on (after a successful scan) or off. */
   const setBiometric = useCallback(async (on: boolean) => {
     if (on) {
-      const r = await prompt('Turn on fingerprint unlock for Sideline');
+      const r = await prompt('Turn on fingerprint unlock for Benched Parents');
       if (!r.success) return false;
     }
     await AsyncStorage.setItem(BIOMETRIC_KEY, on ? '1' : '0');
@@ -177,13 +177,13 @@ function useAuthStore() {
 
   /** Asks for a scan. Resolves undefined when unlocked, else the reason ("user_cancel", "lockout", …). */
   const unlock = useCallback(async (): Promise<string | undefined> => {
-    let r = await prompt('Unlock Sideline');
+    let r = await prompt('Unlock Benched Parents');
     if (!r.success && r.error === 'app_cancel') {
       // A prompt that never finished (shown while the screen was off, say) blocks every new one
       // until it's cancelled: clear it and ask again.
       await LocalAuthentication.cancelAuthenticate().catch(() => {});
       await new Promise((res) => setTimeout(res, 300));
-      r = await prompt('Unlock Sideline');
+      r = await prompt('Unlock Benched Parents');
     }
     if (r.success) { setLocked(false); return undefined; }
     return r.error;

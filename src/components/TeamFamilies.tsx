@@ -78,7 +78,7 @@ export function TeamFamiliesCard({ teamKey, profiles, error, isOnRoster, reportF
           {r.families.map((f) => <FamilyLines key={f.id} family={f} playerName={r.link.playerName} onReport={reportFor(f)} />)}
         </View>
       ))}
-      <Text style={s.meta}>Only Sideline parents with this team connected see these.</Text>
+      <Text style={s.meta}>Only Benched Parents users with this team connected see these.</Text>
     </Card>
   );
 }

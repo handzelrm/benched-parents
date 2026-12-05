@@ -12,7 +12,7 @@ import { DataProvider } from '../store/DataContext';
 import { C } from '../theme';
 
 if (Platform.OS !== 'web') {
-  // Show schedule alerts even while Sideline is open.
+  // Show schedule alerts even while Benched Parents is open.
   Notifications.setNotificationHandler({
     handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
   });
@@ -33,7 +33,7 @@ function useAlertTaps() {
 }
 
 /**
- * A stats file that launched Sideline from cold. The router doesn't always route the launch link on
+ * A stats file that launched Benched Parents from cold. The router doesn't always route the launch link on
  * a cold start, so check it here too (importRouteFor skips a file the router already opened).
  */
 function useLaunchFile() {

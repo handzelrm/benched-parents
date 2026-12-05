@@ -12,7 +12,7 @@ export function redirectSystemPath({ path, initial }: { path: string; initial: b
       deliver(path);
       return initial ? '/oauth' : null;
     }
-    // A stats export opened with Sideline (only CSV files are offered to it).
+    // A stats export opened with Benched Parents (only CSV files are offered to it).
     if (isIncomingFile(path)) return importRouteFor(path) ?? null;
   } catch {
     // never crash on a bad link

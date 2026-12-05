@@ -46,7 +46,7 @@ export default function Family() {
     const ok = await setAlertPref(kind, on).catch(() => false);
     if (on && !ok) {
       setAlerts((a) => ({ ...a, [kind]: false }));
-      Alert.alert('Notifications are off', 'Allow notifications for Sideline in Android settings to get alerts.');
+      Alert.alert('Notifications are off', 'Allow notifications for Benched Parents in Android settings to get alerts.');
     }
   };
   const [name, setName] = useState('');
@@ -160,7 +160,7 @@ export default function Family() {
                 <Text style={{ color: C.accent, fontWeight: '700' }}>Sign in again</Text>
               </Pressable>
             )}
-            <Pressable onPress={() => confirm(`Disconnect ${a.label}?`, 'Its teams, events and chats will be removed from Sideline.', () => d.removeAccount(a.id))} hitSlop={10}>
+            <Pressable onPress={() => confirm(`Disconnect ${a.label}?`, 'Its teams, events and chats will be removed from Benched Parents.', () => d.removeAccount(a.id))} hitSlop={10}>
               <Ionicons name="close-circle-outline" size={20} color={C.faint} />
             </Pressable>
           </View>

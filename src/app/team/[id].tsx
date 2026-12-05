@@ -60,15 +60,15 @@ export default function TeamScreen() {
 
   /** The team's own GameSheet page (every player who has played) beats the league page (only players with points). */
   const playersPage = teamPage(links)?.url ?? exportPage(links, 'players');
-  /** Opens GameSheet's stats page; the export the parent opens with Sideline lands on this team. */
+  /** Opens GameSheet's stats page; the export the parent opens with Benched Parents lands on this team. */
   const getStats = async (url = playersPage) => {
     if (!url) return;
     await setImportTarget(teamId);
     open(url);
   };
   const explainAndGet = (url: string) => Alert.alert('Get the latest stats', teamPage(links)
-    ? "Your team's GameSheet page opens. Tap Export under Player stats, then open the downloaded file with Sideline — the stats go straight onto this roster."
-    : 'GameSheet opens. Tap Export, then open the downloaded file with Sideline. Tip: pick your team first for stats on every player, not just those with points.', [
+    ? "Your team's GameSheet page opens. Tap Export under Player stats, then open the downloaded file with Benched Parents — the stats go straight onto this roster."
+    : 'GameSheet opens. Tap Export, then open the downloaded file with Benched Parents. Tip: pick your team first for stats on every player, not just those with points.', [
     { text: 'Not now', style: 'cancel' },
     { text: 'Open GameSheet', onPress: () => getStats(url) },
   ]);
@@ -201,7 +201,7 @@ export default function TeamScreen() {
             ) : (
               <Text style={s.meta}>
                 {playersPage
-                  ? 'Show goals, assists and points here: tap Get stats, then Export on GameSheet and open the file with Sideline.'
+                  ? 'Show goals, assists and points here: tap Get stats, then Export on GameSheet and open the file with Benched Parents.'
                   : 'Show goals, assists and points here: use Find team stats above, or import a stats export from GameSheet.'}
               </Text>
             )}
@@ -383,7 +383,7 @@ function FindStats({ teamName, onFound, onCancel }: { teamName: string; onFound:
 }
 
 /**
- * Saves the team's own GameSheet page. Sideline can't list a division's teams (that list is only
+ * Saves the team's own GameSheet page. Benched Parents can't list a division's teams (that list is only
  * on GameSheet, which doesn't allow apps to read it), so the parent taps their team in the
  * standings, copies the page link and pastes it here.
  */

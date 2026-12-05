@@ -154,7 +154,7 @@ export async function loadTeamFamilies(teamKey: string): Promise<FamilyProfile[]
 export function profileError(e: unknown): string {
   const m = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e);
   if (/(relation|table).*(family_profiles|family_players).*does not exist|could not find the table/i.test(m)) return 'The server needs its latest setup (0006_family_profiles.sql) for family profiles.';
-  if (/row-level security/i.test(m)) return "You can only link players on teams you've connected in Sideline.";
+  if (/row-level security/i.test(m)) return "You can only link players on teams you've connected in Benched Parents.";
   if (/duplicate key.*owner/i.test(m)) return 'You already have a family profile. Pull down to reload it.';
   if (/network request failed|fetch/i.test(m)) return 'No connection. Try again when you’re online.';
   return m;

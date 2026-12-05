@@ -29,7 +29,7 @@ export function reminderText(r: LeaveReminder): { title: string; body: string } 
   return { title: `Leave by ${timeLabel(plan.leaveAt.toISOString())}${r.who ? ` · ${r.who}` : ''}`, body: lines.join('\n') };
 }
 
-/** Replaces Sideline's scheduled leave-by reminders with these. */
+/** Replaces Benched Parents' scheduled leave-by reminders with these. */
 export async function scheduleLeaveReminders(list: LeaveReminder[]): Promise<void> {
   if (Platform.OS === 'web') return;
   const existing = await Notifications.getAllScheduledNotificationsAsync();

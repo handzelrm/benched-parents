@@ -123,7 +123,7 @@ function Editor({ profile, reload }: { profile?: FamilyProfile; reload: () => Pr
         <Text style={s.h}>Note (optional)</Text>
         <TextInput value={draft.note} onChangeText={(note) => setDraft((x) => ({ ...x, note }))} placeholder="Grandma Sue often does pickup"
           placeholderTextColor={C.faint} maxLength={200} multiline style={[s.input, { minHeight: 60, textAlignVertical: 'top' }]} accessibilityLabel="Note" />
-        <Text style={s.meta}>Seen by Sideline parents on teams you link below. First names are enough. Don't add phone numbers or addresses.</Text>
+        <Text style={s.meta}>Seen by parents on the teams you link below who use Benched Parents. First names are enough. Don't add phone numbers or addresses.</Text>
       </Card>
 
       {(dirty || !profile) && (
@@ -224,7 +224,7 @@ function PlayerPicker({ teamId, teamKey, profile, onDone }: { teamId: string; te
       ))}
       {(!hasRoster || !!roster?.error) && (
         <>
-          <Text style={s.meta}>{roster?.error ? "Couldn't load the roster. " : 'This team has no roster in Sideline. '}Type your player's name as the team knows it.</Text>
+          <Text style={s.meta}>{roster?.error ? "Couldn't load the roster. " : 'This team has no roster in Benched Parents. '}Type your player's name as the team knows it.</Text>
           <View style={s.inline}>
             <TextInput value={name} onChangeText={setName} placeholder="Player name" placeholderTextColor={C.faint} maxLength={80} style={[s.input, { flex: 3 }]} accessibilityLabel="Player name" />
             <TextInput value={jersey} onChangeText={setJersey} placeholder="#" placeholderTextColor={C.faint} maxLength={4} keyboardType="number-pad" style={[s.input, { flex: 1 }]} accessibilityLabel="Jersey number" />

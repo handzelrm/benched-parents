@@ -15,7 +15,7 @@ const SECTIONS: { kind: MediaKind; label: string; icon: keyof typeof Ionicons.gl
   { kind: 'donations', label: 'Donate & fundraisers', icon: 'heart-outline', example: 'GoFundMe, team fundraiser, booster club…' },
 ];
 
-/** Team screen: links to the team's photo albums, game videos and fundraisers. Links only: nothing is uploaded, and no money goes through Sideline. */
+/** Team screen: links to the team's photo albums, game videos and fundraisers. Links only: nothing is uploaded, and no money goes through Benched Parents. */
 export function TeamMediaCard({ teamKey }: { teamKey: string }) {
   const auth = useAuth();
   const me = auth.session?.user.id;
@@ -56,7 +56,7 @@ export function TeamMediaCard({ teamKey }: { teamKey: string }) {
   return (
     <Card>
       <Text style={s.title}>Photos, videos & donations</Text>
-      <Text style={s.meta}>Links to the team's albums, game videos and fundraisers. Sideline only keeps the link: photos and videos stay where they are, and donations are made on that site.</Text>
+      <Text style={s.meta}>Links to the team's albums, game videos and fundraisers. Benched Parents only keeps the link: photos and videos stay where they are, and donations are made on that site.</Text>
       {!!error && <Text style={{ color: C.danger }}>{error}</Text>}
       {!loaded && <ActivityIndicator />}
       {SECTIONS.map((sec) => {

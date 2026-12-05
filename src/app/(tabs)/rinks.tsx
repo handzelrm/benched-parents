@@ -45,7 +45,7 @@ export default function Rinks() {
             })}
           </ScrollView>
           <Text style={s.hint}>
-            {rated ? `${rated} of ${rinks.length} rated by you · ` : ''}Tap a rink to rate it. Your stars are shared with other Sideline parents; your notes stay on this phone.
+            {rated ? `${rated} of ${rinks.length} rated by you · ` : ''}Tap a rink to rate it. Your stars are shared with other Benched Parents users; your notes stay on this phone.
           </Text>
         </View>
       }

@@ -47,3 +47,7 @@ yarn-error.*
 modules/*/android/build/
 modules/*/android/.gradle/
 modules/*/android/.cxx/
+
+# icon renders
+assets/icon-src/*.png
+assets/icon-src/*.html

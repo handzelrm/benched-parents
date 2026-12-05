@@ -57,7 +57,7 @@ export function LockScreen() {
   return (
     <KeyboardAvoidingView style={s.cover} behavior={Platform.OS === 'ios' ? 'padding' : undefined} accessibilityViewIsModal>
       <Image source={require('../../assets/icon.png')} style={s.logo} />
-      <Text style={s.title}>Sideline is locked</Text>
+      <Text style={s.title}>Benched Parents is locked</Text>
       {!!auth.username && <Text style={s.sub}>Signed in as {auth.username}</Text>}
       <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 24 }}>
         {usePassword ? (

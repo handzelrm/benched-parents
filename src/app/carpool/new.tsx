@@ -118,7 +118,7 @@ export default function NewCarpoolPost() {
         <Text style={s.h}>Note (optional)</Text>
         <TextInput value={note} onChangeText={setNote} multiline maxLength={300} style={s.input} placeholderTextColor={C.faint}
           placeholder={kind === 'need' ? 'Running late from work, can pick up after…' : 'Leaving from Mt. Lebanon at 5:15, booster seat available…'} />
-        <Text style={s.meta}>Seen by Sideline parents on this team. Don't include addresses or phone numbers; share those in your team chat.</Text>
+        <Text style={s.meta}>Seen by parents on this team who use Benched Parents. Don't include addresses or phone numbers; share those in your team chat.</Text>
       </Card>
 
       <Button title={busy ? 'Posting…' : 'Post to the carpool board'} disabled={busy || !!problem} onPress={post} />

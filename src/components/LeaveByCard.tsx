@@ -22,7 +22,7 @@ export function LeaveByCard() {
 
   const toggle = async (on: boolean) => {
     if (on && !(await notificationsAllowed(true))) {
-      Alert.alert('Notifications are off', 'Allow notifications for Sideline in Android settings to get leave-by reminders.');
+      Alert.alert('Notifications are off', 'Allow notifications for Benched Parents in Android settings to get leave-by reminders.');
       return;
     }
     d.setLeavePrefs({ on });
@@ -30,7 +30,7 @@ export function LeaveByCard() {
   const setHome = async () => {
     setLocating(true);
     try {
-      if (!(await d.setHomeHere())) Alert.alert("Couldn't find your location", 'Allow location for Sideline, or set drive times for each rink on an event instead.');
+      if (!(await d.setHomeHere())) Alert.alert("Couldn't find your location", 'Allow location for Benched Parents, or set drive times for each rink on an event instead.');
     } catch (e) {
       Alert.alert("Couldn't find your location", e instanceof Error ? e.message : String(e));
     } finally {

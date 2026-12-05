@@ -41,7 +41,7 @@ describe('GameChanger chats', () => {
     expect(t.unread).toBe(2);
     expect(t.canSend).toBe(true);
   });
-  it('drops the notification echo of a reply Sideline already recorded', () => {
+  it('drops the notification echo of a reply Benched Parents already recorded', () => {
     const at = Date.UTC(2026, 10, 28, 15);
     const list = [
       msg({ id: 'sideline:1', conversation: 'c', sender: 'You', text: 'On my way', mine: true, postedAt: at }),

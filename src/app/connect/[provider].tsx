@@ -42,7 +42,7 @@ export default function Connect() {
       {useFeed && <FeedForm provider={provider} />}
       {provider === 'gamechanger' && (
         <Text style={s.note}>
-          GameChanger doesn't offer a public API, so Sideline reads each team's schedule from its calendar link.
+          GameChanger doesn't offer a public API, so Benched Parents reads each team's schedule from its calendar link.
           Team chat opens in the GameChanger app.
         </Text>
       )}
@@ -82,7 +82,7 @@ function TeamSnapOAuth({ onUseFeed, reauth }: { onUseFeed: () => void; reauth?: 
   // Android through the deep link caught in +native-intent.
   const finish = async (raw: OAuthResult) => {
     if (code && raw.error && /unsupported_response_type|invalid_request|unauthorized_client/i.test(raw.error)) {
-      return fallBackToBasic("TeamSnap didn't accept Sideline's renewable sign-in.");
+      return fallBackToBasic("TeamSnap didn't accept Benched Parents' renewable sign-in.");
     }
     if (working.current || isRepeat(raw)) return; // the same return link, delivered a second way
     const r = checkResult(raw);
@@ -98,7 +98,7 @@ function TeamSnapOAuth({ onUseFeed, reauth }: { onUseFeed: () => void; reauth?: 
         try {
           secrets = await exchangeCode(r.code, request.codeVerifier, redirectUri, TEAMSNAP_AUTH.clientId);
         } catch {
-          return fallBackToBasic("TeamSnap didn't finish Sideline's renewable sign-in.");
+          return fallBackToBasic("TeamSnap didn't finish Benched Parents' renewable sign-in.");
         }
       } else {
         secrets = secretsFrom({ access_token: r.accessToken, expires_in: r.expiresIn });

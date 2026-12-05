@@ -56,7 +56,7 @@ export default function RinkScreen() {
 
       <Card>
         <Text style={s.h}>Your ratings</Text>
-        <Text style={s.catHint}>Your stars count toward the average other Sideline parents see.</Text>
+        <Text style={s.catHint}>Your stars count toward the average other Benched Parents users see.</Text>
         {RINK_CATEGORIES.map((c) => (
           <View key={c.key} style={s.cat}>
             <Ionicons name={c.icon} size={20} color={scores[c.key] ? C.text : C.faint} />

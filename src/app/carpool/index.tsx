@@ -13,7 +13,7 @@ import { useData } from '../../store/DataContext';
 import { C } from '../../theme';
 
 /**
- * The carpool board: ride requests and seat offers from Sideline parents on your teams. Opened
+ * The carpool board: ride requests and seat offers from parents on your teams who use Benched Parents. Opened
  * from Today (all teams), a team (that team) or an event (that event).
  */
 export default function CarpoolBoard() {
@@ -42,7 +42,7 @@ export default function CarpoolBoard() {
   });
 
   if (!auth.signedIn) {
-    return <Empty icon="car-outline" title="Sign in to use the carpool board" body="Posts are shared with Sideline parents on your teams." />;
+    return <Empty icon="car-outline" title="Sign in to use the carpool board" body="Posts are shared with parents on your teams who use Benched Parents." />;
   }
 
   return (
@@ -84,7 +84,7 @@ export default function CarpoolBoard() {
       {!keys.length && <Text style={s.meta}>Connect a team (Family tab) to use its carpool board.</Text>}
       {board.posts && !shown.length && !board.error && (
         <Empty icon="car-outline" title="Nothing on the board yet"
-          body="Ask for a ride or offer seats. Sideline parents on this team will see it." />
+          body="Ask for a ride or offer seats. Parents on this team who use Benched Parents will see it." />
       )}
       {shown.map((p) => (
         <CarpoolPostCard key={p.id} post={p} me={auth.session?.user.id} teamName={nameOf(p.teamKey)} showEvent={!event || p.eventKey !== eventKey}
@@ -94,7 +94,7 @@ export default function CarpoolBoard() {
       <ReportSheet key={reporting?.id ?? 'none'} target={reporting ?? null} onClose={() => setReporting(undefined)}
         onDone={() => { setReporting(undefined); board.reload(); }} />
       <Text style={s.foot}>
-        Posts are seen only by Sideline parents who have the same team connected. Share pickup details in your team chat.
+        Posts are seen only by Benched Parents users who have the same team connected. Share pickup details in your team chat.
       </Text>
     </ScrollView>
   );

@@ -53,7 +53,7 @@ export function useRinkShare(ratings: Record<string, RinkRating>, userId: string
   useEffect(() => {
     if (!signedIn || !ready) return;
     const t = setTimeout(() => { upload().catch(() => {}); }, 1500);
-    // Retry what didn't go up (offline, signed out) when Sideline comes back to the front.
+    // Retry what didn't go up (offline, signed out) when Benched Parents comes back to the front.
     const sub = AppState.addEventListener('change', (st) => { if (st === 'active') upload().catch(() => {}); });
     return () => { clearTimeout(t); sub.remove(); };
   }, [signedIn, ready, upload]);

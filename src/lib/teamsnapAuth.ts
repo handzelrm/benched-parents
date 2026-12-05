@@ -1,9 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /**
- * TeamSnap sign-in tokens. Sideline first tries OAuth "authorization code + PKCE", which returns
- * a refresh token so Sideline can renew the sign-in without asking. If TeamSnap won't exchange the
- * code (its public docs are gone, so this is found out by trying), Sideline remembers that and uses
+ * TeamSnap sign-in tokens. Benched Parents first tries OAuth "authorization code + PKCE", which returns
+ * a refresh token so Benched Parents can renew the sign-in without asking. If TeamSnap won't exchange the
+ * code (its public docs are gone, so this is found out by trying), Benched Parents remembers that and uses
  * the implicit flow instead, which needs a new sign-in whenever the token expires.
  */
 

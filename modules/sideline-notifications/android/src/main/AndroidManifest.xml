@@ -8,7 +8,7 @@
     <!-- Reads GameChanger chat notifications (only after the user grants Notification access). -->
     <service
       android:name="expo.modules.sidelinenotifications.GcNotificationListener"
-      android:label="Sideline"
+      android:label="Benched Parents"
       android:exported="true"
       android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
       <intent-filter>

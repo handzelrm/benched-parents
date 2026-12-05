@@ -27,7 +27,7 @@ export default function SignIn() {
   };
 
   return (
-    <AuthShell title="Sign in to Sideline" subtitle="All your kids' schedules and team chats in one place.">
+    <AuthShell title="Sign in to Benched Parents" subtitle="All your kids' games in one place.">
       <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false}
         keyboardType="email-address" autoComplete="email" textContentType="emailAddress" placeholder="you@example.com" />
       <PasswordField label="Password" value={password} onChangeText={setPassword} autoComplete="current-password"

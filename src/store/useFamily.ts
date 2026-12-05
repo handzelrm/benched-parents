@@ -18,7 +18,7 @@ const need = () => { if (!supabase) throw new Error('Accounts are not set up in 
 /**
  * The family this parent shares with a co-parent: kids, which kids are on which team, hidden
  * teams, saved stats links and imported stats, plus carpool (who's driving). Changes here are
- * uploaded a moment later; the other parent's changes come down when Sideline opens, comes back
+ * uploaded a moment later; the other parent's changes come down when Benched Parents opens, comes back
  * to the front, and every 5 minutes. Without a family, carpool is kept on this phone.
  */
 export function useFamily(opts: {

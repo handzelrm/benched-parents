@@ -3,10 +3,10 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
 /**
- * Sideline's account server (Supabase). The project address and its public ("anon" or
+ * Benched Parents' account server (Supabase). The project address and its public ("anon" or
  * "publishable") key come from .env: EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_KEY.
  * The public key is meant to ship in the app; the database's row rules decide what it can do.
- * Without them, accounts are off and Sideline works as before.
+ * Without them, accounts are off and Benched Parents works as before.
  */
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_KEY;

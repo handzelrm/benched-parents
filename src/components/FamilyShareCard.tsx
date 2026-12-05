@@ -32,7 +32,7 @@ export function FamilyShareCard() {
   const fam = d.family;
   const others = fam?.members.filter((m) => m.userId !== auth.session?.user.id) ?? [];
   const share = () => Share.share({
-    message: `Join our family in Sideline: Family tab → Share with a co-parent → Join, and enter ${fam!.code}`,
+    message: `Join our family in Benched Parents: Family tab → Share with a co-parent → Join, and enter ${fam!.code}`,
   }).catch(() => {});
   const leave = () => Alert.alert(
     'Leave this family?',
@@ -72,7 +72,7 @@ export function FamilyShareCard() {
           </>
         ) : joining ? (
           <>
-            <Text style={s.meta}>Enter the code from your co-parent's Sideline. Kids with the same name are matched up; anything else you set up here is added.</Text>
+            <Text style={s.meta}>Enter the code from your co-parent's Benched Parents. Kids with the same name are matched up; anything else you set up here is added.</Text>
             <TextInput value={code} onChangeText={(t) => setCode(t.toUpperCase())} placeholder="ABC234" placeholderTextColor={C.faint}
               autoCapitalize="characters" autoCorrect={false} maxLength={6} style={s.input} accessibilityLabel="Invite code" />
             <View style={{ flexDirection: 'row', gap: 8 }}>

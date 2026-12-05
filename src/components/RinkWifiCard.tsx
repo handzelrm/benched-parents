@@ -10,7 +10,7 @@ import { useAuth } from '../store/AuthContext';
 import { C } from '../theme';
 import { Button, Card } from './ui';
 
-/** The rink's guest Wi-Fi, posted by parents for everyone signed in to Sideline. */
+/** The rink's guest Wi-Fi, posted by parents for everyone signed in to Benched Parents. */
 export function RinkWifiCard({ rinkKey, rinkName }: { rinkKey: string; rinkName: string }) {
   const auth = useAuth();
   const [posts, setPosts] = useState<RinkWifi[]>();
@@ -140,7 +140,7 @@ export function RinkWifiCard({ rinkKey, rinkName }: { rinkKey: string; rinkName:
 
       {adding && (
         <View style={{ gap: 8, paddingTop: 6 }}>
-          <Text style={s.meta}>Only post the rink’s public guest Wi-Fi. Every Sideline parent can see it.</Text>
+          <Text style={s.meta}>Only post the rink’s public guest Wi-Fi. Everyone on Benched Parents can see it.</Text>
           <TextInput value={network} onChangeText={setNetwork} placeholder="Network name" placeholderTextColor={C.faint}
             autoCapitalize="none" autoCorrect={false} style={s.input} accessibilityLabel="Network name" />
           <TextInput value={password} onChangeText={setPassword} placeholder="Password (blank if open)" placeholderTextColor={C.faint}

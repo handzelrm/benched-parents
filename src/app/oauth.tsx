@@ -7,7 +7,7 @@ import { checkResult, claimToken, isRepeat, onOAuthResult } from '../lib/oauthRe
 import { useData } from '../store/DataContext';
 import { C } from '../theme';
 
-/** Fallback for when Android restarted Sideline while the TeamSnap sign-in page was open. */
+/** Fallback for when Android restarted Benched Parents while the TeamSnap sign-in page was open. */
 export default function OAuthReturn() {
   const d = useData();
   const [err, setErr] = useState('');

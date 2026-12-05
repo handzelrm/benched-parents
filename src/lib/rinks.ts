@@ -29,7 +29,7 @@ export interface RinkSummary {
   rating?: RinkRating;
   /** Average of the categories rated, or undefined if none. */
   overall?: number;
-  /** Events at this rink in Sideline's schedule window. */
+  /** Events at this rink in Benched Parents' schedule window. */
   visits: number;
   nextVisit?: SportEvent;
 }

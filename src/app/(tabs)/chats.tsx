@@ -74,15 +74,15 @@ export default function Chats() {
               )}
             </Pressable>
           )}
-          ListEmptyComponent={<Empty icon="search" title="No matches" body="Search covers every chat Sideline has loaded on this phone." />}
+          ListEmptyComponent={<Empty icon="search" title="No matches" body="Search covers every chat Benched Parents has loaded on this phone." />}
         />
       )}
       {!searching && d.gcCapture.supported && !d.gcCapture.enabled && d.teams.some((t) => t.provider === 'gamechanger') && (
         <View style={s.gcCard}>
           <Text style={s.gcTitle}>See GameChanger team chats here</Text>
           <Text style={s.gcBody}>
-            GameChanger has no public API, so Sideline can collect its chat messages from your notifications. Android will ask
-            you to give Sideline notification access. Sideline only reads GameChanger and TeamSnap notifications, and they stay on this phone.
+            GameChanger has no public API, so Benched Parents can collect its chat messages from your notifications. Android will ask
+            you to give Benched Parents notification access. Benched Parents only reads GameChanger and TeamSnap notifications, and they stay on this phone.
           </Text>
           <Pressable style={s.gcBtn} onPress={() => askNotificationAccess(d.gcCapture.openSettings)} accessibilityRole="button">
             <Text style={s.gcBtnText}>Turn on notification access</Text>

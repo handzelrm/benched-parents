@@ -3,7 +3,7 @@ import { supabase } from './supabase';
 /**
  * The carpool board (Supabase carpool_posts / carpool_replies, see 0005_carpool_board.sql):
  * parents on the same team ask for rides or offer seats, for an event or the team in general,
- * to the event, home from it, or both ways. Only Sideline parents with that team connected see it.
+ * to the event, home from it, or both ways. Only Benched Parents users with that team connected see it.
  */
 export type PostKind = 'need' | 'offer';
 export type Direction = 'to' | 'from' | 'round';
@@ -202,7 +202,7 @@ export async function removeReply(postId: string, userId: string): Promise<void>
 export function boardError(e: unknown): string {
   const m = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e);
   if (/(relation|table).*(carpool_posts|team_links|carpool_replies).*does not exist|could not find the table/i.test(m)) return 'The server needs its latest setup (0005_carpool_board.sql) for the carpool board.';
-  if (/row-level security/i.test(m)) return "You can only post for teams you've connected in Sideline.";
+  if (/row-level security/i.test(m)) return "You can only post for teams you've connected in Benched Parents.";
   if (/network request failed|fetch/i.test(m)) return 'No connection. Try again when you’re online.';
   return m;
 }

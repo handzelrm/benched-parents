@@ -56,7 +56,7 @@ export function buildTsThreads(list: CapturedMessage[], teams: Team[], readAt: R
   for (const conversation of convs) {
     const { team: teamName, chat } = splitConversation(conversation);
     const team = teams.find((t) => t.provider === 'teamsnap' && t.name.trim().toLowerCase() === teamName.trim().toLowerCase());
-    if (!team) continue; // a team not connected to Sideline (or hidden by TeamSnap's name changing)
+    if (!team) continue; // a team not connected to Benched Parents (or hidden by TeamSnap's name changing)
     const msgs = tsMessages(list, conversation);
     const last = msgs[msgs.length - 1];
     const id = tsThreadId(conversation);
@@ -66,7 +66,7 @@ export function buildTsThreads(list: CapturedMessage[], teams: Team[], readAt: R
       title: `${team.name} · ${chat}`, lastMessage: last, updatedAt: last?.sentAt ?? new Date(0).toISOString(),
       unread: msgs.filter((m) => !m.mine && m.sentAt > read).length,
       canSend: false,
-      readOnlyNote: 'These messages come from TeamSnap notifications on this phone, starting when Sideline began collecting them. Reply in TeamSnap.',
+      readOnlyNote: 'These messages come from TeamSnap notifications on this phone, starting when Benched Parents began collecting them. Reply in TeamSnap.',
       externalUrl: 'https://go.teamsnap.com',
     });
   }

@@ -10,7 +10,7 @@ import { useData } from '../store/DataContext';
 import { C } from '../theme';
 
 /**
- * A stats export Android opened with Sideline. Imports it into the team that just opened GameSheet's
+ * A stats export Android opened with Benched Parents. Imports it into the team that just opened GameSheet's
  * export page, or asks which team it's for.
  */
 export default function ImportStatsScreen() {
@@ -107,7 +107,7 @@ function ImportOne({ file }: { file: string }) {
             }} />
           )}
           {goaliePage && <Text style={s.meta}>
-            {ownPage ? 'Scroll down to Goalie stats and tap its Export' : 'On the goalie page tap Export'}, then open the file with Sideline.
+            {ownPage ? 'Scroll down to Goalie stats and tap its Export' : 'On the goalie page tap Export'}, then open the file with Benched Parents.
           </Text>}
         </Card>
       ) : asked && !teamId ? (
