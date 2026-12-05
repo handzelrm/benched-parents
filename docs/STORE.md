@@ -27,7 +27,7 @@
 >
 > Your kids play the game. You run the logistics. Benched Parents keeps the schedule straight, so all you have to do is show up and cheer.
 
-The package name stays `app.sideline.family` and the link scheme `sideline://`: changing either would make it a different app, and the scheme is registered with TeamSnap and Supabase. Neither is shown to users.
+Package name and bundle ID: `app.benchedparents` (changed from `app.sideline.family` before the first Play upload; it can never change once on Play). The link scheme stays `sideline://`, because it is registered with TeamSnap and Supabase; users never see it.
 
 ## Before either store
 1. Host `docs/privacy.html` and `docs/delete-account.html` at public URLs (GitHub Pages, Netlify drop, or Supabase Storage all work). Replace `CONTACT_EMAIL` in privacy.html first.

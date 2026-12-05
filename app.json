@@ -8,7 +8,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.sideline.family",
+      "bundleIdentifier": "app.benchedparents",
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -37,7 +37,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "app.sideline.family",
+      "package": "app.benchedparents",
       "intentFilters": [
         {
           "action": "VIEW",
