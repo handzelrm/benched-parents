@@ -1,4 +1,5 @@
 import { isAuthReturn, saveAuthLink } from '../lib/authReturn';
+import { connectRouteFor, isWebcalLink } from '../lib/calendarLinks';
 import { deliver, isOAuthReturn } from '../lib/oauthReturn';
 import { importRouteFor, isIncomingFile } from '../lib/statsInbox';
 
@@ -15,6 +16,8 @@ export function redirectSystemPath({ path, initial }: { path: string; initial: b
       deliver(path);
       return initial ? '/oauth' : null;
     }
+    // A team calendar link opened from GameChanger, TeamSnap or a league site: add that team.
+    if (isWebcalLink(path)) return connectRouteFor(path);
     // A stats export opened with Benched Parents (only CSV files are offered to it).
     if (isIncomingFile(path)) return importRouteFor(path) ?? null;
   } catch {

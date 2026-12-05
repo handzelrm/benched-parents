@@ -70,6 +70,21 @@
               "mimeType": "application/vnd.ms-excel"
             }
           ]
+        },
+        {
+          "action": "VIEW",
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ],
+          "data": [
+            {
+              "scheme": "webcal"
+            },
+            {
+              "scheme": "webcals"
+            }
+          ]
         }
       ],
       "versionCode": 3,

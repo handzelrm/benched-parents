@@ -1,11 +1,13 @@
 import { KeyboardScrollView } from '../../components/KeyboardScrollView';
 import * as AuthSession from 'expo-auth-session';
+import * as Clipboard from 'expo-clipboard';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Button, Card } from '../../components/ui';
 import { PROVIDER_LABEL, type ProviderId } from '../../domain/types';
+import { addLinks, extractCalendarLinks } from '../../lib/calendarLinks';
 import { normalizeFeedUrl, parseCalendarName } from '../../lib/ics';
 import { guessKids } from '../../lib/kidGuess';
 import { checkResult, claimToken, expectState, isRepeat, onOAuthResult, type OAuthResult } from '../../lib/oauthReturn';
@@ -20,26 +22,26 @@ const HOW_TO: Record<string, string[]> = {
   gamechanger: [
     'Open GameChanger and go to the team.',
     'Tap Schedule, then the calendar-sync (or "Sync to Calendar") option.',
-    'Copy the subscription link and paste it below.',
+    'If Android asks which app to open it with, pick Benched Parents. Otherwise copy the link and tap Paste link below.',
   ],
   teamsnap: [
     'In TeamSnap, open the team and go to Schedule.',
-    'Choose "Sync Calendar" / "Export" and copy the subscription (webcal) link.',
-    'Paste it below. Repeat for each team.',
+    'Choose "Sync Calendar" / "Export". If Android asks which app to open it with, pick Benched Parents.',
+    'Otherwise copy the subscription (webcal) link and tap Paste link below. Repeat for each team.',
   ],
   ics: ['Paste any team calendar subscription link (webcal:// or https://…ics) — league sites, school athletics, etc.'],
 };
 
 export default function Connect() {
-  const { provider, reauth } = useLocalSearchParams<{ provider: ProviderId; reauth?: string }>();
-  const [useFeed, setUseFeed] = useState(provider !== 'teamsnap');
+  const { provider, reauth, link } = useLocalSearchParams<{ provider: ProviderId; reauth?: string; link?: string }>();
+  const [useFeed, setUseFeed] = useState(provider !== 'teamsnap' || !!link);
   const title = reauth ? 'Sign in again' : provider === 'ics' ? 'Add calendar link' : `Connect ${PROVIDER_LABEL[provider] ?? ''}`;
 
   return (
     <KeyboardScrollView contentContainerStyle={{ padding: 14, gap: 12 }}>
       <Stack.Screen options={{ title }} />
       {provider === 'teamsnap' && !useFeed && <TeamSnapOAuth reauth={reauth} onUseFeed={() => setUseFeed(true)} />}
-      {useFeed && <FeedForm provider={provider} />}
+      {useFeed && <FeedForm provider={provider} link={link} />}
       {provider === 'gamechanger' && (
         <Text style={s.note}>
           GameChanger doesn't offer a public API, so Benched Parents reads each team's schedule from its calendar link.
@@ -173,19 +175,19 @@ interface FeedRow {
 }
 
 /** Paste one or many calendar links; each is checked, named from the feed, and matched to a kid. */
-function FeedForm({ provider }: { provider: ProviderId }) {
+function FeedForm({ provider, link }: { provider: ProviderId; link?: string }) {
   const d = useData();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(link ?? '');
   const [rows, setRows] = useState<FeedRow[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
-  const links = [...new Set(text.split(/[\s,]+/).map((x) => x.trim()).filter((x) => /^(webcals?|https?):\/\/.+/i.test(x)))];
+  const links = extractCalendarLinks(text);
   const existing = new Set(d.accounts.map((a) => normalizeFeedUrl(a.config.feedUrl ?? '')).filter(Boolean));
 
-  const check = async () => {
+  const check = async (toCheck = links) => {
     setBusy(true); setErr('');
-    const out = await Promise.all(links.map(async (url, i): Promise<FeedRow> => {
+    const out = await Promise.all(toCheck.map(async (url, i): Promise<FeedRow> => {
       if (existing.has(normalizeFeedUrl(url))) return { url, name: '', kidIds: [], status: 'duplicate' };
       try {
         const res = await fetch(normalizeFeedUrl(url));
@@ -199,6 +201,21 @@ function FeedForm({ provider }: { provider: ProviderId }) {
     }));
     setRows(out);
     setBusy(false);
+  };
+
+  // Opened from a webcal:// link (another app's "Sync to Calendar"): check it straight away.
+  const opened = useRef(link);
+  useEffect(() => {
+    if (opened.current && d.ready) { const l = extractCalendarLinks(opened.current); opened.current = undefined; if (l.length) check(l); }
+  }, [d.ready]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const paste = async () => {
+    setErr('');
+    const found = extractCalendarLinks(await Clipboard.getStringAsync().catch(() => ''));
+    if (!found.length) { setErr("No calendar link on the clipboard. Copy the team's webcal:// link first."); return; }
+    const next = addLinks(text, found);
+    setText(next);
+    check(extractCalendarLinks(next));
   };
 
   const update = (i: number, patch: Partial<FeedRow>) => setRows((r) => r!.map((x, j) => (j === i ? { ...x, ...patch } : x)));
@@ -228,10 +245,12 @@ function FeedForm({ provider }: { provider: ProviderId }) {
         onChangeText={(v) => { setText(v); setRows(null); }} placeholder={'webcal://…\nwebcal://…'} placeholderTextColor={C.faint}
         autoCapitalize="none" autoCorrect={false} keyboardType="url" multiline />
 
-      {!rows && (
+      {!rows && !links.length && <Button title="Paste link" disabled={busy} onPress={paste} />}
+      {!rows && !!links.length && (
         <Button title={busy ? 'Checking…' : links.length > 1 ? `Check ${links.length} links` : 'Check link'}
-          disabled={!links.length || busy} onPress={check} />
+          disabled={busy} onPress={() => check()} />
       )}
+      {!!rows && !busy && <Pressable onPress={paste}><Text style={s.link}>Paste another link</Text></Pressable>}
 
       {rows?.map((r, i) => (
         <View key={r.url} style={s.row}>
@@ -260,7 +279,7 @@ function FeedForm({ provider }: { provider: ProviderId }) {
       ))}
 
       {!!err && <Text style={{ color: C.danger }}>{err}</Text>}
-      {rows && (
+      {!!rows && (good.length > 0 || busy) && (
         <Button title={busy ? 'Adding…' : good.length === 1 ? 'Add team' : `Add ${good.length} teams`} disabled={!good.length || busy} onPress={save} />
       )}
     </Card>
