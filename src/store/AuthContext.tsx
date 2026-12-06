@@ -5,6 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { DEFAULT_LOCK_AFTER, isGeneratedUsername, lockAfterMs, parseAuthLink, shouldRelock, type LockAfter } from '../lib/accountRules';
+import { NativeGoogleUnavailable, googleIdToken, nativeGoogleAvailable } from '../lib/googleNative';
 import { AUTH_REDIRECT, accountsEnabled, googleSignInEnabled, supabase } from '../lib/supabase';
 
 const BIOMETRIC_KEY = 'sideline:auth:biometric';
@@ -149,12 +150,25 @@ function useAuthStore() {
   }, []);
 
   /**
-   * Opens Google's sign-in page in a browser tab (through Supabase) and signs in when it comes
-   * back. A first Google sign-in creates the account. Resolves false if the parent closed the tab.
+   * Signs in with Google; a first Google sign-in creates the account. On Android it uses the
+   * phone's account picker; otherwise (or without Google Play services) it opens Google's sign-in
+   * page in a browser tab through Supabase. Resolves false if the parent backed out.
    */
   const signInWithGoogle = useCallback(async (): Promise<boolean> => {
     const sb = need();
     if ((await googleSignInEnabled()) === false) throw new Error('provider is not enabled');
+    if (nativeGoogleAvailable()) {
+      try {
+        const token = await googleIdToken();
+        if (!token) return false;
+        const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token });
+        if (error) throw error;
+        setLocked(false);
+        return true;
+      } catch (e) {
+        if (!(e instanceof NativeGoogleUnavailable)) throw e;
+      }
+    }
     const { data, error } = await sb.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: `${AUTH_REDIRECT}?next=google`, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
