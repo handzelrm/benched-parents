@@ -62,6 +62,9 @@ export function readLeavePrefs(raw: string | null): LeavePrefs {
 
 export interface LatLng { lat: number; lng: number }
 
+/** Where a rink was found: its position and "Town, ST", to show on the event. */
+export interface RinkSpot extends LatLng { place?: string }
+
 export function distanceKm(a: LatLng, b: LatLng): number {
   const r = (d: number) => (d * Math.PI) / 180;
   const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
@@ -83,20 +86,46 @@ export function estimateDrive(km: number): number {
 /** A rink this far from home is almost certainly a wrong address match, not a real drive. */
 export const MAX_RINK_KM = 400;
 
+/** The rink part of a schedule location, without the sheet or rink number ("- Rink 2"). */
+function rinkPart(location: string): string[] {
+  const parts = location.split(',').map((x) => x.trim()).filter(Boolean);
+  if (parts.length) {
+    parts[0] = parts[0]
+      .replace(/\s*[-–—(]\s*(rink|sheet|pad|surface)\s*#?\s*[\w]+\)?\s*$/i, '')
+      .replace(/\b(rink|sheet|pad)\s*#?\s*\d+\b/gi, '')
+      .trim() || parts[0];
+  }
+  return parts;
+}
+
+/** True when a schedule location carries a street address or town, not just a rink name. */
+export const hasAddress = (location: string) => {
+  const parts = rinkPart(location);
+  return parts.length > 1 || /\d/.test(parts[0] ?? '');
+};
+
 /**
- * What to look a rink up by: its location without the sheet or rink number ("- Rink 2"), and with
- * the home area added when the schedule only gives a name, so "Ice Line" finds the one nearby.
+ * What to look a rink up by: its location without the sheet number, and with the home area added
+ * when asked (used first for name-only rinks, so "Ice Line" finds the one nearby).
  */
 export function geocodeQuery(location: string, area?: string): string {
-  const parts = location.split(',').map((x) => x.trim()).filter(Boolean);
+  const parts = rinkPart(location);
   if (!parts.length) return location.trim();
-  parts[0] = parts[0]
-    .replace(/\s*[-–—(]\s*(rink|sheet|pad|surface)\s*#?\s*[\w]+\)?\s*$/i, '')
-    .replace(/\b(rink|sheet|pad)\s*#?\s*\d+\b/gi, '')
-    .trim() || parts[0];
-  const hasAddress = parts.length > 1 || /\d/.test(parts[0]);
-  return hasAddress || !area ? parts.join(', ') : `${parts[0]}, ${area}`;
+  return hasAddress(location) || !area ? parts.join(', ') : `${parts[0]}, ${area}`;
 }
+
+/**
+ * Whether a geocoder match is really the rink and not just a town. Asking for "Barons Bus Arena,
+ * Bethel Park, PA" when the geocoder doesn't know the arena returns Bethel Park itself, a few
+ * minutes from home. A real match has a street, or its name shares a word with the rink's.
+ */
+export function isPlaceMatch(location: string, m: { street?: string | null; name?: string | null }): boolean {
+  if (m.street) return true;
+  const words = (x: string) => new Set(x.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !GENERIC.has(w)));
+  const want = words(rinkPart(location)[0] ?? '');
+  return !!m.name && [...words(m.name)].some((w) => want.has(w));
+}
+const GENERIC = new Set(['the', 'ice', 'arena', 'rink', 'center', 'centre', 'complex', 'sports', 'skating', 'and', 'park', 'club', 'community', 'rec', 'recreation']);
 
 export function arriveEarly(e: Pick<SportEvent, 'kind' | 'arriveMinutesEarly'>, p: LeavePrefs): { minutes: number; fromTeam: boolean } {
   // TeamSnap sends 0 when the team hasn't set an arrival time, so only a positive time counts.
@@ -106,22 +135,22 @@ export function arriveEarly(e: Pick<SportEvent, 'kind' | 'arriveMinutesEarly'>, 
 
 export type DriveSource = 'set' | 'estimate' | 'default';
 
-export function driveFor(rinkKey: string | undefined, p: LeavePrefs, set: Record<string, number>, coords: Record<string, LatLng | null>):
-  { minutes: number; source: DriveSource; km?: number } {
+export function driveFor(rinkKey: string | undefined, p: LeavePrefs, set: Record<string, number>, coords: Record<string, RinkSpot | null>):
+  { minutes: number; source: DriveSource; km?: number; place?: string } {
   if (rinkKey && typeof set[rinkKey] === 'number') return { minutes: set[rinkKey], source: 'set' };
   const c = rinkKey ? coords[rinkKey] : undefined;
   const km = p.home && c ? distanceKm(p.home, c) : undefined;
-  if (km !== undefined && km <= MAX_RINK_KM) return { minutes: estimateDrive(km), source: 'estimate', km };
+  if (km !== undefined && km <= MAX_RINK_KM) return { minutes: estimateDrive(km), source: 'estimate', km, place: c?.place };
   return { minutes: p.defaultDrive, source: 'default' };
 }
 
-export interface LeavePlan { leaveAt: Date; arriveAt: Date; early: number; fromTeam: boolean; drive: number; driveSource: DriveSource; km?: number }
+export interface LeavePlan { leaveAt: Date; arriveAt: Date; early: number; fromTeam: boolean; drive: number; driveSource: DriveSource; km?: number; place?: string }
 
-export function leavePlan(e: SportEvent, p: LeavePrefs, drive: { minutes: number; source: DriveSource; km?: number }): LeavePlan {
+export function leavePlan(e: SportEvent, p: LeavePrefs, drive: { minutes: number; source: DriveSource; km?: number; place?: string }): LeavePlan {
   const start = new Date(e.start).getTime();
   const { minutes: early, fromTeam } = arriveEarly(e, p);
   const arriveAt = new Date(start - early * 60000);
-  return { arriveAt, leaveAt: new Date(arriveAt.getTime() - drive.minutes * 60000), early, fromTeam, drive: drive.minutes, driveSource: drive.source, km: drive.km };
+  return { arriveAt, leaveAt: new Date(arriveAt.getTime() - drive.minutes * 60000), early, fromTeam, drive: drive.minutes, driveSource: drive.source, km: drive.km, place: drive.place };
 }
 
 /** Events that get a reminder: timed, not declined, starting within the horizon, reminder still ahead. */

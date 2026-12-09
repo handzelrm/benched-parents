@@ -151,6 +151,7 @@ class SidelineNotificationsModule : Module() {
           "lat" to a.latitude, "lng" to a.longitude,
           "street" to listOfNotNull(a.subThoroughfare, a.thoroughfare).joinToString(" ").ifEmpty { null },
           "city" to (a.locality ?: a.subAdminArea), "state" to a.adminArea, "zip" to a.postalCode,
+          "name" to a.featureName,
         )
       }
     }

@@ -25,7 +25,7 @@ export function LeaveCard({ event }: { event: SportEvent }) {
   const k = rinkKey(event.location);
   const where = event.location ? rinkName(event.location) : 'the rink';
   const src = plan.driveSource === 'set' ? 'your time'
-    : plan.driveSource === 'estimate' ? `estimated: ${miles(plan.km!)} from home in a straight line`
+    : plan.driveSource === 'estimate' ? `estimated: ${miles(plan.km!)} from home in a straight line${plan.place ? `, rink found in ${plan.place}` : ''}`
     : d.leavePrefs.home ? 'default: rink not found on the map' : 'default: set your home on the Family tab';
 
   return (

@@ -1,5 +1,5 @@
 import type { SportEvent } from '../domain/types';
-import { arriveEarly, DEFAULT_LEAVE, distanceKm, driveFor, estimateDrive, geocodeQuery, leavePlan, placeLine, readLeavePrefs, remindable } from '../lib/leaveBy';
+import { arriveEarly, DEFAULT_LEAVE, distanceKm, driveFor, estimateDrive, geocodeQuery, hasAddress, isPlaceMatch, leavePlan, placeLine, readLeavePrefs, remindable } from '../lib/leaveBy';
 
 const ev = (p: Partial<SportEvent>): SportEvent => ({
   id: 'e', accountId: 'a', teamId: 't', provider: 'teamsnap', remoteId: 'r', title: 'Game', kind: 'game', start: '2026-12-01T23:10:00Z', ...p,
@@ -30,6 +30,17 @@ describe('leave by', () => {
     expect(estimateDrive(60)).toBe(70);
     // A rink "found" across the country is a bad address match: use the default instead.
     expect(driveFor('alpha', p, {}, { alpha: { lat: 34.05, lng: -118.24 } })).toEqual({ minutes: 20, source: 'default' });
+  });
+
+  it('only counts a match that is the rink, not the town', () => {
+    expect(hasAddress('Barons Bus Arena')).toBe(false);
+    expect(hasAddress('Alpha Ice Complex, 6 Alpha Dr, Pittsburgh, PA')).toBe(true);
+    // The geocoder's town fallback: no street, named after the town.
+    expect(isPlaceMatch('Barons Bus Arena', { name: 'Bethel Park', street: null })).toBe(false);
+    expect(isPlaceMatch('Barons Bus Arena - Rink 1', { name: 'Barons Bus Arena', street: null })).toBe(true);
+    expect(isPlaceMatch('Ice Line', { name: 'Ice Line Quad Rinks' })).toBe(true);
+    expect(isPlaceMatch('Ice Line', { name: 'West Chester', street: '700 Lawrence Dr' })).toBe(true);
+    expect(isPlaceMatch('Rostraver Ice Garden', { name: 'Ice Arena' })).toBe(false);
   });
 
   it('formats the matched town, state and ZIP', () => {

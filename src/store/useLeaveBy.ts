@@ -4,14 +4,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { NotificationCapture, type FoundAddress } from '../../modules/sideline-notifications';
 import type { SportEvent } from '../domain/types';
-import { DEFAULT_LEAVE, driveFor, geocodeQuery, leavePlan, placeLine, readLeavePrefs, type Home, type LatLng, type LeavePlan, type LeavePrefs } from '../lib/leaveBy';
+import { DEFAULT_LEAVE, driveFor, geocodeQuery, hasAddress, isPlaceMatch, leavePlan, placeLine, type RinkSpot, readLeavePrefs, type Home, type LeavePlan, type LeavePrefs } from '../lib/leaveBy';
 import { rinkKey } from '../lib/rinks';
 
 const PREFS_KEY = 'sideline:leave:prefs';
 const DRIVE_KEY = 'sideline:leave:drive';
-// v2 (1.2.2): rinks are looked up without the sheet number and near home; older lookups are redone.
-const COORDS_KEY = 'sideline:leave:coords2';
-const OLD_COORDS_KEY = 'sideline:leave:coords';
+// v3 (1.2.2): rinks are looked up without the sheet number, and a town-only match no longer counts
+// as the rink; older lookups are redone.
+const COORDS_KEY = 'sideline:leave:coords3';
+const OLD_COORDS_KEYS = ['sideline:leave:coords', 'sideline:leave:coords2'];
 
 /** Rounded to ~100 m: plenty for drive estimates. */
 const round = (n: number) => Math.round(n * 1000) / 1000;
@@ -29,21 +30,8 @@ async function areaAround(lat: number, lng: number): Promise<string | undefined>
   }
 }
 
-/**
- * Address → coordinates. On Android this uses the phone's geocoder directly, which (unlike
- * expo-location) works without location permission: a typed address never needs it.
- */
-async function geocode(address: string): Promise<LatLng | undefined> {
-  if (Platform.OS === 'android') {
-    const r = await NotificationCapture.geocode(address);
-    return r ? { lat: r[0], lng: r[1] } : undefined;
-  }
-  const [r] = await Location.geocodeAsync(address);
-  return r ? { lat: r.latitude, lng: r.longitude } : undefined;
-}
-
 /** What an address lookup matched, before it's saved as home. */
-export interface HomeMatch { lat: number; lng: number; street?: string; place: string; area?: string }
+export interface HomeMatch { lat: number; lng: number; street?: string; name?: string; place: string; area?: string }
 
 async function findAddress(address: string): Promise<HomeMatch | undefined> {
   let a: FoundAddress | null | undefined;
@@ -53,16 +41,29 @@ async function findAddress(address: string): Promise<HomeMatch | undefined> {
     if (r) {
       const [d] = await Location.reverseGeocodeAsync({ latitude: r.latitude, longitude: r.longitude }).catch(() => []);
       a = { lat: r.latitude, lng: r.longitude, street: d?.street && d?.streetNumber ? `${d.streetNumber} ${d.street}` : d?.street,
-        city: d?.city ?? d?.subregion, state: d?.region, zip: d?.postalCode };
+        city: d?.city ?? d?.subregion, state: d?.region, zip: d?.postalCode, name: d?.name };
     }
   }
   if (!a) return undefined;
   const city = a.city ?? undefined, state = a.state ?? undefined;
   return {
-    lat: a.lat, lng: a.lng, street: a.street ?? undefined,
+    lat: a.lat, lng: a.lng, street: a.street ?? undefined, name: a.name ?? undefined,
     place: placeLine(a),
     area: placeLine({ city, state }) || undefined,
   };
+}
+
+/**
+ * Where a rink is. A name-only location is tried near home first, then anywhere; a match that's
+ * only a town (the geocoder's fallback when it doesn't know the rink) doesn't count.
+ */
+async function locateRink(location: string, area: string | undefined): Promise<RinkSpot | undefined> {
+  const queries = hasAddress(location) ? [geocodeQuery(location)] : [...new Set([geocodeQuery(location, area), geocodeQuery(location)])];
+  for (const q of queries) {
+    const m = await findAddress(q);
+    if (m && (hasAddress(location) || isPlaceMatch(location, m))) return { lat: m.lat, lng: m.lng, place: m.area };
+  }
+  return undefined;
 }
 
 /**
@@ -72,7 +73,7 @@ async function findAddress(address: string): Promise<HomeMatch | undefined> {
 export function useLeaveBy(events: SportEvent[]) {
   const [prefs, setPrefsState] = useState<LeavePrefs>(DEFAULT_LEAVE);
   const [drive, setDriveState] = useState<Record<string, number>>({});
-  const [coords, setCoords] = useState<Record<string, LatLng | null>>({});
+  const [coords, setCoords] = useState<Record<string, RinkSpot | null>>({});
   const [loaded, setLoaded] = useState(false);
   const looking = useRef(new Set<string>());
 
@@ -82,7 +83,7 @@ export function useLeaveBy(events: SportEvent[]) {
         setPrefsState(readLeavePrefs(p));
         setDriveState(dr ? JSON.parse(dr) : {});
         setCoords(c ? JSON.parse(c) : {});
-        AsyncStorage.removeItem(OLD_COORDS_KEY).catch(() => {});
+        AsyncStorage.multiRemove(OLD_COORDS_KEYS).catch(() => {});
       })
       .catch(() => {})
       .finally(() => setLoaded(true));
@@ -141,7 +142,7 @@ export function useLeaveBy(events: SportEvent[]) {
   const home = prefs.home;
   useEffect(() => {
     if (!home || !loaded) return;
-    const soon = Date.now() + 21 * 86400000;
+    const soon = Date.now() + 60 * 86400000;
     const todo = new Map<string, string>();
     for (const e of events) {
       const k = rinkKey(e.location);
@@ -149,11 +150,11 @@ export function useLeaveBy(events: SportEvent[]) {
     }
     if (!todo.size) return;
     (async () => {
-      const found: Record<string, LatLng> = {};
-      for (const [k, address] of [...todo].slice(0, 10)) {
+      const found: Record<string, RinkSpot> = {};
+      for (const [k, address] of [...todo].slice(0, 25)) {
         looking.current.add(k);
         try {
-          const r = await geocode(geocodeQuery(address, home.area));
+          const r = await locateRink(address, home.area);
           if (r) found[k] = r;
         } catch {
           // Not found or no network: tried again next time the app starts.

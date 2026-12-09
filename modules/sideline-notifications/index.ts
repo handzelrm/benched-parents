@@ -1,7 +1,7 @@
 import { requireOptionalNativeModule, type EventSubscription } from 'expo-modules-core';
 
 /** An address the phone's geocoder matched. */
-export interface FoundAddress { lat: number; lng: number; street?: string | null; city?: string | null; state?: string | null; zip?: string | null }
+export interface FoundAddress { lat: number; lng: number; street?: string | null; city?: string | null; state?: string | null; zip?: string | null; name?: string | null }
 
 /** A chat line captured from a GameChanger or TeamSnap notification on this phone (Android only). */
 export interface CapturedMessage {
