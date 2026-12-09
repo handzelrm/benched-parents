@@ -8,6 +8,7 @@ import { addDays, dayKey, dayLabel, startOfDay, timeLabel } from '../../lib/date
 import { findConflicts } from '../../lib/conflicts';
 import { CarpoolBoardLink, carpoolKey } from '../../components/CarpoolCard';
 import { SupportLink } from '../../components/SupportCard';
+import { UpdateBanner } from '../../components/UpdateBanner';
 import { useData } from '../../store/DataContext';
 import { C } from '../../theme';
 
@@ -25,6 +26,8 @@ export default function Today() {
 
   if (d.ready && !d.accounts.length) {
     return (
+      <View style={{ flex: 1 }}>
+      <UpdateBanner />
       <ScrollView contentContainerStyle={{ padding: 16 }}>
         <Empty icon="football-outline" title="All your kids' teams in one place"
           body="Connect GameChanger and TeamSnap to see every schedule and team chat together — sorted by kid.">
@@ -34,6 +37,7 @@ export default function Today() {
             onPress={() => d.addAccount('demo', 'Sample family', {})} />
         </Empty>
       </ScrollView>
+      </View>
     );
   }
 
@@ -43,6 +47,7 @@ export default function Today() {
   const nextPlan = next ? d.leavePlanFor(next) : undefined;
   return (
     <View style={{ flex: 1 }}>
+      <UpdateBanner />
       <FilterBar />
       <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={d.refreshing} onRefresh={() => d.refresh(undefined, true)} />}>

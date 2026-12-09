@@ -32,6 +32,8 @@ interface NativeModule {
   geocode(address: string): Promise<[number, number] | null>;
   areaAround(lat: number, lng: number): Promise<string | null>;
   findAddress(address: string): Promise<FoundAddress | null>;
+  checkForUpdate(): Promise<{ available: boolean; versionCode: number } | null>;
+  startUpdate(): Promise<'started' | 'store'>;
   openAppInfo(): void;
   openTargets(pkg: string): string[];
   addListener(event: 'onMessage', fn: (e: { conversation: string }) => void): EventSubscription;
@@ -66,6 +68,10 @@ export const NotificationCapture = {
   findAddress: async (address: string): Promise<FoundAddress | null> => (native ? native.findAddress(address) : null),
   /** "Town, State" around a point (no location permission). */
   areaAround: async (lat: number, lng: number): Promise<string | null> => (native ? native.areaAround(lat, lng) : null),
+  /** Google Play: is a newer version out? Null when Play can't tell (sideloaded, offline). */
+  checkForUpdate: async (): Promise<{ available: boolean; versionCode: number } | null> => (native ? native.checkForUpdate() : null),
+  /** Google Play's update screen, or the Play listing when that can't run. */
+  startUpdate: async (): Promise<'started' | 'store' | 'none'> => (native ? native.startUpdate() : 'none'),
   openAppInfo: () => native?.openAppInfo(),
   /** Chat names in that app Sideline can open directly (they've had a notification recently). */
   openTargets: (pkg: string): string[] => native?.openTargets(pkg) ?? [],

@@ -13,3 +13,8 @@ android {
     versionName "1.0.0"
   }
 }
+
+dependencies {
+  // Google Play in-app updates: "an update is available" and installing it from inside the app.
+  implementation "com.google.android.play:app-update-ktx:2.1.0"
+}

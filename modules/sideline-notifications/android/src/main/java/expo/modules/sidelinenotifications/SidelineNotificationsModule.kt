@@ -2,6 +2,10 @@ package expo.modules.sidelinenotifications
 
 import android.app.ActivityOptions
 import android.location.Address
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.appupdate.AppUpdateOptions
+import com.google.android.play.core.install.model.AppUpdateType
+import com.google.android.play.core.install.model.UpdateAvailability
 import android.location.Geocoder
 import expo.modules.kotlin.Promise
 import java.util.Locale
@@ -160,6 +164,58 @@ class SidelineNotificationsModule : Module() {
     AsyncFunction("areaAround") { lat: Double, lng: Double, promise: Promise ->
       lookup(promise, { g, done -> g.getFromLocation(lat, lng, 1, geocodeListener(done)) }, { g -> @Suppress("DEPRECATION") g.getFromLocation(lat, lng, 1) }) { a ->
         listOfNotNull(a.locality ?: a.subAdminArea, a.adminArea).joinToString(", ").ifEmpty { null }
+      }
+    }
+
+    /**
+     * Asks Google Play whether a newer version is out. Resolves { available, versionCode } or null
+     * when Play can't tell (not installed from Play, offline, no Play Store).
+     */
+    AsyncFunction("checkForUpdate") { promise: Promise ->
+      try {
+        AppUpdateManagerFactory.create(context).appUpdateInfo
+          .addOnSuccessListener { info ->
+            val avail = info.updateAvailability()
+            promise.resolve(mapOf(
+              "available" to (avail == UpdateAvailability.UPDATE_AVAILABLE || avail == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS),
+              "versionCode" to info.availableVersionCode(),
+            ))
+          }
+          .addOnFailureListener { promise.resolve(null) }
+      } catch (_: Exception) {
+        promise.resolve(null)
+      }
+    }
+
+    /**
+     * Starts Google Play's update screen (download, install, restart). Resolves "started", or
+     * "store" after opening the Play listing when the in-app update can't run.
+     */
+    AsyncFunction("startUpdate") { promise: Promise ->
+      val activity = appContext.currentActivity
+      val openStore = {
+        val store = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=" + context.packageName))
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try { context.startActivity(store) } catch (_: Exception) {
+          context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/apps/details?id=" + context.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+        promise.resolve("store")
+      }
+      if (activity == null) { openStore(); return@AsyncFunction }
+      try {
+        val manager = AppUpdateManagerFactory.create(context)
+        manager.appUpdateInfo
+          .addOnSuccessListener { info ->
+            val avail = info.updateAvailability()
+            val ready = avail == UpdateAvailability.UPDATE_AVAILABLE || avail == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS
+            if (ready && info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)) {
+              manager.startUpdateFlow(info, activity, AppUpdateOptions.newBuilder(AppUpdateType.IMMEDIATE).build())
+              promise.resolve("started")
+            } else openStore()
+          }
+          .addOnFailureListener { openStore() }
+      } catch (_: Exception) {
+        openStore()
       }
     }
 
