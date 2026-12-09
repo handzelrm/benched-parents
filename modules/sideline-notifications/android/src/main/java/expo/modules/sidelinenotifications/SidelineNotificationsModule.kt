@@ -219,6 +219,26 @@ class SidelineNotificationsModule : Module() {
       }
     }
 
+    /**
+     * This app's signing certificate SHA-1 (hex, no colons), sent with Google API calls whose key
+     * only works for this app. Null if it can't be read.
+     */
+    Function("signingSha1") {
+      try {
+        val pm = context.packageManager
+        val sig = if (Build.VERSION.SDK_INT >= 28) {
+          pm.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES)
+            .signingInfo?.apkContentsSigners?.firstOrNull()
+        } else {
+          @Suppress("DEPRECATION")
+          pm.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_SIGNATURES).signatures?.firstOrNull()
+        }
+        sig?.let { java.security.MessageDigest.getInstance("SHA-1").digest(it.toByteArray()).joinToString("") { b -> "%02X".format(b) } }
+      } catch (_: Exception) {
+        null
+      }
+    }
+
     /** Sideline's App info screen (where "Allow restricted settings" lives for sideloaded apps). */
     Function("openAppInfo") {
       context.startActivity(

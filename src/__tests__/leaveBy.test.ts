@@ -1,5 +1,5 @@
 import type { SportEvent } from '../domain/types';
-import { arriveEarly, DEFAULT_LEAVE, distanceKm, driveFor, estimateDrive, geocodeQuery, hasAddress, leavePlan, namesRink, pickRinkMatch, placeLine, readLeavePrefs, remindable } from '../lib/leaveBy';
+import { arriveEarly, DEFAULT_LEAVE, distanceKm, driveFor, estimateDrive, geocodeQuery, hasAddress, leavePlan, roadDriveMinutes, namesRink, pickRinkMatch, placeLine, readLeavePrefs, remindable } from '../lib/leaveBy';
 
 const ev = (p: Partial<SportEvent>): SportEvent => ({
   id: 'e', accountId: 'a', teamId: 't', provider: 'teamsnap', remoteId: 'r', title: 'Game', kind: 'game', start: '2026-12-01T23:10:00Z', ...p,
@@ -30,6 +30,15 @@ describe('leave by', () => {
     expect(estimateDrive(60)).toBe(70);
     // A rink "found" across the country is a bad address match: use the default instead.
     expect(driveFor('alpha', p, {}, { alpha: { lat: 34.05, lng: -118.24 } })).toEqual({ minutes: 20, source: 'default' });
+  });
+
+  it('prefers Google road time over the straight-line estimate', () => {
+    const p = { ...DEFAULT_LEAVE, home: { lat: 40.38, lng: -80.05 } };
+    const spot = { lat: 41.5, lng: -81.69, place: 'Cleveland, OH', road: { minutes: 128, km: 215 } };
+    expect(driveFor('barons', p, {}, { barons: spot })).toEqual({ minutes: 135, source: 'road', km: 215, place: 'Cleveland, OH' });
+    expect(driveFor('barons', p, { barons: 120 }, { barons: spot }).source).toBe('set');
+    expect(roadDriveMinutes(0)).toBe(5);
+    expect(roadDriveMinutes(12.2)).toBe(20);
   });
 
   it('trusts a near-home match only when it is named after the rink', () => {

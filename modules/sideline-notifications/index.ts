@@ -34,6 +34,7 @@ interface NativeModule {
   findAddress(address: string): Promise<FoundAddress | null>;
   checkForUpdate(): Promise<{ available: boolean; versionCode: number } | null>;
   startUpdate(): Promise<'started' | 'store'>;
+  signingSha1(): string | null;
   openAppInfo(): void;
   openTargets(pkg: string): string[];
   addListener(event: 'onMessage', fn: (e: { conversation: string }) => void): EventSubscription;
@@ -72,6 +73,8 @@ export const NotificationCapture = {
   checkForUpdate: async (): Promise<{ available: boolean; versionCode: number } | null> => (native ? native.checkForUpdate() : null),
   /** Google Play's update screen, or the Play listing when that can't run. */
   startUpdate: async (): Promise<'started' | 'store' | 'none'> => (native ? native.startUpdate() : 'none'),
+  /** This app's signing certificate SHA-1 (hex), for Google keys restricted to this app. */
+  signingSha1: (): string | null => native?.signingSha1() ?? null,
   openAppInfo: () => native?.openAppInfo(),
   /** Chat names in that app Sideline can open directly (they've had a notification recently). */
   openTargets: (pkg: string): string[] => native?.openTargets(pkg) ?? [],

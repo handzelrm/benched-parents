@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { NotificationCapture, type FoundAddress } from '../../modules/sideline-notifications';
 import type { SportEvent } from '../domain/types';
 import { DEFAULT_LEAVE, driveFor, geocodeQuery, hasAddress, leavePlan, pickRinkMatch, placeLine, type RinkSpot, readLeavePrefs, type Home, type LeavePlan, type LeavePrefs } from '../lib/leaveBy';
+import { roadDrive, roadTimesAvailable } from '../lib/roads';
 import { rinkKey } from '../lib/rinks';
 
 const PREFS_KEY = 'sideline:leave:prefs';
@@ -142,7 +143,8 @@ export function useLeaveBy(events: SportEvent[]) {
     const todo = new Map<string, string>();
     for (const e of events) {
       const k = rinkKey(e.location);
-      if (k && e.location && !(k in coords) && !looking.current.has(k) && new Date(e.start).getTime() < soon) todo.set(k, e.location);
+      const needsRoad = roadTimesAvailable() && !!coords[k ?? ''] && !coords[k ?? '']?.road;
+      if (k && e.location && (!(k in coords) || needsRoad) && !looking.current.has(k) && new Date(e.start).getTime() < soon) todo.set(k, e.location);
     }
     if (!todo.size) return;
     (async () => {
@@ -150,8 +152,12 @@ export function useLeaveBy(events: SportEvent[]) {
       for (const [k, address] of [...todo].slice(0, 25)) {
         looking.current.add(k);
         try {
-          const r = await locateRink(address, home.area);
-          if (r) found[k] = r;
+          const r = coords[k] ?? await locateRink(address, home.area);
+          if (r) {
+            // Road time from Google when available; the straight-line estimate otherwise.
+            const road = r.road ?? await roadDrive(home, r).catch(() => undefined);
+            found[k] = road ? { ...r, road } : r;
+          }
         } catch {
           // Not found or no network: tried again next time the app starts.
         }

@@ -3,8 +3,8 @@ import type { EventKind, SportEvent } from '../domain/types';
 /**
  * "Leave by" times: start − how early to arrive − drive time. Arrive-early is set per kind of event
  * (games 60, practices 30 by default), or the team's own arrival time when TeamSnap has one. Drive
- * time is what you set for a rink, else an estimate from home (straight-line distance with a road
- * factor and speeds that rise with distance), else a default.
+ * time is what you set for a rink, else Google's road time from home, else an estimate (straight-line
+ * distance with a road factor and speeds that rise with distance), else a default.
  */
 export interface LeavePrefs {
   on: boolean;
@@ -63,7 +63,14 @@ export function readLeavePrefs(raw: string | null): LeavePrefs {
 export interface LatLng { lat: number; lng: number }
 
 /** Where a rink was found: its position and "Town, ST", to show on the event. */
-export interface RinkSpot extends LatLng { place?: string }
+export interface RinkSpot extends LatLng {
+  place?: string;
+  /** Google's road time and distance from home, when it could be fetched. */
+  road?: { minutes: number; km: number };
+}
+
+/** Road minutes plus 5 to park, rounded up to the next 5. */
+export const roadDriveMinutes = (roadMinutes: number) => Math.max(5, Math.ceil((roadMinutes + 5) / 5) * 5);
 
 export function distanceKm(a: LatLng, b: LatLng): number {
   const r = (d: number) => (d * Math.PI) / 180;
@@ -143,12 +150,13 @@ export function arriveEarly(e: Pick<SportEvent, 'kind' | 'arriveMinutesEarly'>, 
   return { minutes: p.early[e.kind] ?? 0, fromTeam: false };
 }
 
-export type DriveSource = 'set' | 'estimate' | 'default';
+export type DriveSource = 'set' | 'road' | 'estimate' | 'default';
 
 export function driveFor(rinkKey: string | undefined, p: LeavePrefs, set: Record<string, number>, coords: Record<string, RinkSpot | null>):
   { minutes: number; source: DriveSource; km?: number; place?: string } {
   if (rinkKey && typeof set[rinkKey] === 'number') return { minutes: set[rinkKey], source: 'set' };
   const c = rinkKey ? coords[rinkKey] : undefined;
+  if (p.home && c?.road) return { minutes: roadDriveMinutes(c.road.minutes), source: 'road', km: c.road.km, place: c.place };
   const km = p.home && c ? distanceKm(p.home, c) : undefined;
   if (km !== undefined && km <= MAX_RINK_KM) return { minutes: estimateDrive(km), source: 'estimate', km, place: c?.place };
   return { minutes: p.defaultDrive, source: 'default' };

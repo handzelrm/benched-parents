@@ -24,8 +24,10 @@ export function LeaveCard({ event }: { event: SportEvent }) {
   if (!plan) return null;
   const k = rinkKey(event.location);
   const where = event.location ? rinkName(event.location) : 'the rink';
+  const found = plan.place ? `, rink found in ${plan.place}` : '';
   const src = plan.driveSource === 'set' ? 'your time'
-    : plan.driveSource === 'estimate' ? `estimated: ${miles(plan.km!)} from home in a straight line${plan.place ? `, rink found in ${plan.place}` : ''}`
+    : plan.driveSource === 'road' ? `Google road time, ${miles(plan.km!)}${found}`
+    : plan.driveSource === 'estimate' ? `estimated: ${miles(plan.km!)} from home in a straight line${found}`
     : d.leavePrefs.home ? 'default: rink not found on the map' : 'default: set your home on the Family tab';
 
   return (
