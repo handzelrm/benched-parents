@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
+import { NotificationCapture } from '../../modules/sideline-notifications';
 import type { SportEvent } from '../domain/types';
 import { DEFAULT_LEAVE, driveFor, geocodeQuery, leavePlan, readLeavePrefs, type Home, type LatLng, type LeavePlan, type LeavePrefs } from '../lib/leaveBy';
 import { rinkKey } from '../lib/rinks';
@@ -17,6 +19,7 @@ const round = (n: number) => Math.round(n * 1000) / 1000;
 /** "City, ST" around a point, from the phone's geocoder; undefined if it can't tell. */
 async function areaAround(lat: number, lng: number): Promise<string | undefined> {
   try {
+    if (Platform.OS === 'android') return (await NotificationCapture.areaAround(lat, lng)) ?? undefined;
     const [a] = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lng });
     const town = a?.city ?? a?.subregion ?? undefined;
     const region = a?.region ?? undefined;
@@ -24,6 +27,19 @@ async function areaAround(lat: number, lng: number): Promise<string | undefined>
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Address → coordinates. On Android this uses the phone's geocoder directly, which (unlike
+ * expo-location) works without location permission: a typed address never needs it.
+ */
+async function geocode(address: string): Promise<LatLng | undefined> {
+  if (Platform.OS === 'android') {
+    const r = await NotificationCapture.geocode(address);
+    return r ? { lat: r[0], lng: r[1] } : undefined;
+  }
+  const [r] = await Location.geocodeAsync(address);
+  return r ? { lat: r.latitude, lng: r.longitude } : undefined;
 }
 
 /**
@@ -90,9 +106,9 @@ export function useLeaveBy(events: SportEvent[]) {
   const setHomeAddress = useCallback(async (address: string): Promise<boolean> => {
     const a = address.trim();
     if (!a) return false;
-    const [r] = await Location.geocodeAsync(a);
+    const r = await geocode(a);
     if (!r) return false;
-    const lat = round(r.latitude), lng = round(r.longitude);
+    const lat = round(r.lat), lng = round(r.lng);
     applyHome({ lat, lng, label: a, area: await areaAround(lat, lng) });
     return true;
   }, [applyHome]);
@@ -113,8 +129,8 @@ export function useLeaveBy(events: SportEvent[]) {
       for (const [k, address] of [...todo].slice(0, 10)) {
         looking.current.add(k);
         try {
-          const r = await Location.geocodeAsync(geocodeQuery(address, home.area));
-          if (r[0]) found[k] = { lat: r[0].latitude, lng: r[0].longitude };
+          const r = await geocode(geocodeQuery(address, home.area));
+          if (r) found[k] = r;
         } catch {
           // Not found or no network: tried again next time the app starts.
         }

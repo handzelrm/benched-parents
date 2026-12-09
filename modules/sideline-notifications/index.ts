@@ -26,6 +26,8 @@ interface NativeModule {
   debugShape(): string;
   openApp(pkg: string, conversation: string | null, uri: string | null, teamName: string | null, chatName: string | null): OpenResult;
   openTeamSnap(teamId: string | null, links: string[], navItem: number): boolean;
+  geocode(address: string): Promise<[number, number] | null>;
+  areaAround(lat: number, lng: number): Promise<string | null>;
   openAppInfo(): void;
   openTargets(pkg: string): string[];
   addListener(event: 'onMessage', fn: (e: { conversation: string }) => void): EventSubscription;
@@ -54,6 +56,10 @@ export const NotificationCapture = {
   /** TeamSnap on a team's tab (3 = Messages), going on to its in-app links. False if it couldn't start. */
   openTeamSnap: (teamId: string | undefined, links: string[] = [], navItem = 3): boolean =>
     native?.openTeamSnap(teamId ?? null, links, navItem) ?? false,
+  /** Address → [lat, lng] with the phone's geocoder (no location permission). Null if not found or unavailable. */
+  geocode: async (address: string): Promise<[number, number] | null> => (native ? native.geocode(address) : null),
+  /** "Town, State" around a point (no location permission). */
+  areaAround: async (lat: number, lng: number): Promise<string | null> => (native ? native.areaAround(lat, lng) : null),
   openAppInfo: () => native?.openAppInfo(),
   /** Chat names in that app Sideline can open directly (they've had a notification recently). */
   openTargets: (pkg: string): string[] => native?.openTargets(pkg) ?? [],

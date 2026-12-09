@@ -1,6 +1,10 @@
 package expo.modules.sidelinenotifications
 
 import android.app.ActivityOptions
+import android.location.Address
+import android.location.Geocoder
+import expo.modules.kotlin.Promise
+import java.util.Locale
 import android.app.RemoteInput
 import android.os.Build
 import android.content.ComponentName
@@ -130,6 +134,23 @@ class SidelineNotificationsModule : Module() {
       try { context.startActivity(intent); true } catch (_: Exception) { false }
     }
 
+    /**
+     * Looks an address up with the phone's geocoder. Unlike expo-location this needs no location
+     * permission: it never reads where the phone is. Resolves [lat, lng], or null if not found.
+     */
+    AsyncFunction("geocode") { address: String, promise: Promise ->
+      lookup(promise, { g, done -> g.getFromLocationName(address, 1, geocodeListener(done)) }, { g -> @Suppress("DEPRECATION") g.getFromLocationName(address, 1) }) { a ->
+        listOf(a.latitude, a.longitude)
+      }
+    }
+
+    /** "Town, State" around a point, or null. Needs no location permission. */
+    AsyncFunction("areaAround") { lat: Double, lng: Double, promise: Promise ->
+      lookup(promise, { g, done -> g.getFromLocation(lat, lng, 1, geocodeListener(done)) }, { g -> @Suppress("DEPRECATION") g.getFromLocation(lat, lng, 1) }) { a ->
+        listOfNotNull(a.locality ?: a.subAdminArea, a.adminArea).joinToString(", ").ifEmpty { null }
+      }
+    }
+
     /** Sideline's App info screen (where "Allow restricted settings" lives for sideloaded apps). */
     Function("openAppInfo") {
       context.startActivity(
@@ -158,6 +179,28 @@ class SidelineNotificationsModule : Module() {
     OnStopObserving("onMessage") {
       observer?.let { NotificationStore.observers.remove(it) }
       observer = null
+    }
+  }
+
+  private fun geocodeListener(done: (List<Address>) -> Unit) = object : Geocoder.GeocodeListener {
+    override fun onGeocode(addresses: MutableList<Address>) = done(addresses)
+    override fun onError(errorMessage: String?) = done(emptyList())
+  }
+
+  private fun <T> lookup(
+    promise: Promise,
+    modern: (Geocoder, (List<Address>) -> Unit) -> Unit,
+    legacy: (Geocoder) -> List<Address>?,
+    pick: (Address) -> T,
+  ) {
+    if (!Geocoder.isPresent()) { promise.resolve(null); return }
+    val g = Geocoder(context, Locale.getDefault())
+    val finish = { list: List<Address> -> promise.resolve(list.firstOrNull()?.let(pick)) }
+    try {
+      if (Build.VERSION.SDK_INT >= 33) modern(g) { finish(it) }
+      else Thread { try { finish(legacy(g).orEmpty()) } catch (_: Exception) { promise.resolve(null) } }.start()
+    } catch (_: Exception) {
+      promise.resolve(null)
     }
   }
 }
