@@ -4,7 +4,7 @@ import type { EventKind, SportEvent } from '../domain/types';
  * "Leave by" times: start − how early to arrive − drive time. Arrive-early is set per kind of event
  * (games 60, practices 30 by default), or the team's own arrival time when TeamSnap has one. Drive
  * time is what you set for a rink, else an estimate from home (straight-line distance with a road
- * factor), else a default.
+ * factor and speeds that rise with distance), else a default.
  */
 export interface LeavePrefs {
   on: boolean;
@@ -14,7 +14,16 @@ export interface LeavePrefs {
   /** Minutes before the leave time to send the reminder (0 = at leave time). */
   remindBefore: number;
   defaultDrive: number;
-  home?: { lat: number; lng: number };
+  home?: Home;
+}
+
+export interface Home {
+  lat: number;
+  lng: number;
+  /** The address the parent typed, or "Current location". */
+  label?: string;
+  /** "City, ST" around home, added to rink names that come without an address. */
+  area?: string;
 }
 
 export const DEFAULT_LEAVE: LeavePrefs = {
@@ -42,9 +51,34 @@ export function distanceKm(a: LatLng, b: LatLng): number {
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
-/** Drive minutes from straight-line distance: roads ~1.35× longer, ~50 km/h, +5 min parking; to the next 5. */
+/**
+ * Drive minutes from straight-line distance. Roads run ~1.3× longer; the first 3 km are slow local
+ * streets (~30 km/h), the next 12 km main roads (~50 km/h), the rest highway (~85 km/h); plus 5 min
+ * to park. Rounded to the nearest 5, at least 5.
+ */
 export function estimateDrive(km: number): number {
-  return Math.max(5, Math.ceil(((km * 1.35) / 50) * 60 / 5) * 5 + 5);
+  const road = km * 1.3;
+  const local = Math.min(road, 3), main = Math.min(Math.max(road - 3, 0), 12), highway = Math.max(road - 15, 0);
+  const minutes = (local / 30 + main / 50 + highway / 85) * 60 + 5;
+  return Math.max(5, Math.round(minutes / 5) * 5);
+}
+
+/** A rink this far from home is almost certainly a wrong address match, not a real drive. */
+export const MAX_RINK_KM = 400;
+
+/**
+ * What to look a rink up by: its location without the sheet or rink number ("- Rink 2"), and with
+ * the home area added when the schedule only gives a name, so "Ice Line" finds the one nearby.
+ */
+export function geocodeQuery(location: string, area?: string): string {
+  const parts = location.split(',').map((x) => x.trim()).filter(Boolean);
+  if (!parts.length) return location.trim();
+  parts[0] = parts[0]
+    .replace(/\s*[-–—(]\s*(rink|sheet|pad|surface)\s*#?\s*[\w]+\)?\s*$/i, '')
+    .replace(/\b(rink|sheet|pad)\s*#?\s*\d+\b/gi, '')
+    .trim() || parts[0];
+  const hasAddress = parts.length > 1 || /\d/.test(parts[0]);
+  return hasAddress || !area ? parts.join(', ') : `${parts[0]}, ${area}`;
 }
 
 export function arriveEarly(e: Pick<SportEvent, 'kind' | 'arriveMinutesEarly'>, p: LeavePrefs): { minutes: number; fromTeam: boolean } {
@@ -56,20 +90,21 @@ export function arriveEarly(e: Pick<SportEvent, 'kind' | 'arriveMinutesEarly'>, 
 export type DriveSource = 'set' | 'estimate' | 'default';
 
 export function driveFor(rinkKey: string | undefined, p: LeavePrefs, set: Record<string, number>, coords: Record<string, LatLng | null>):
-  { minutes: number; source: DriveSource } {
+  { minutes: number; source: DriveSource; km?: number } {
   if (rinkKey && typeof set[rinkKey] === 'number') return { minutes: set[rinkKey], source: 'set' };
   const c = rinkKey ? coords[rinkKey] : undefined;
-  if (p.home && c) return { minutes: estimateDrive(distanceKm(p.home, c)), source: 'estimate' };
+  const km = p.home && c ? distanceKm(p.home, c) : undefined;
+  if (km !== undefined && km <= MAX_RINK_KM) return { minutes: estimateDrive(km), source: 'estimate', km };
   return { minutes: p.defaultDrive, source: 'default' };
 }
 
-export interface LeavePlan { leaveAt: Date; arriveAt: Date; early: number; fromTeam: boolean; drive: number; driveSource: DriveSource }
+export interface LeavePlan { leaveAt: Date; arriveAt: Date; early: number; fromTeam: boolean; drive: number; driveSource: DriveSource; km?: number }
 
-export function leavePlan(e: SportEvent, p: LeavePrefs, drive: { minutes: number; source: DriveSource }): LeavePlan {
+export function leavePlan(e: SportEvent, p: LeavePrefs, drive: { minutes: number; source: DriveSource; km?: number }): LeavePlan {
   const start = new Date(e.start).getTime();
   const { minutes: early, fromTeam } = arriveEarly(e, p);
   const arriveAt = new Date(start - early * 60000);
-  return { arriveAt, leaveAt: new Date(arriveAt.getTime() - drive.minutes * 60000), early, fromTeam, drive: drive.minutes, driveSource: drive.source };
+  return { arriveAt, leaveAt: new Date(arriveAt.getTime() - drive.minutes * 60000), early, fromTeam, drive: drive.minutes, driveSource: drive.source, km: drive.km };
 }
 
 /** Events that get a reminder: timed, not declined, starting within the horizon, reminder still ahead. */

@@ -15,27 +15,45 @@ const IOS_SCHEME: Partial<Record<ProviderId, string>> = {
   teamsnap: 'teamsnap://',
 };
 
+/** TeamSnap's in-app link to a message board topic (the one its own notifications use). */
+export const teamSnapTopicLink = (topicId: string, title: string) =>
+  `teamsnap://forum_topic_detail?topic_id=${encodeURIComponent(topicId)}&title=${encodeURIComponent(title)}`;
+
 /**
  * Opens a team's chat in its own app instead of a webpage.
- * Android: lands in that exact chat when it has had a notification since Benched Parents started
- * (GameChanger: by conversation; TeamSnap: the chat whose name matches the team). TeamSnap's
- * notification actions are single-use, so after one is used a TeamSnap link opens that team's
- * page instead. Otherwise the app's main screen. Falls back to the website only when the app isn't installed.
+ * Android, GameChanger: lands in that exact chat when it has had a notification since Benched
+ * Parents started; otherwise the app's main screen.
+ * Android, TeamSnap: a message board topic opens that topic. A chat opens itself through its
+ * latest notification (single-use, so only once per notification); otherwise TeamSnap opens on the
+ * team's Messages tab, one tap from the chat. TeamSnap gives other apps no link to one chat.
+ * Falls back to the website only when the app isn't installed.
  */
 export async function openInApp(
   provider: ProviderId,
-  opts: { conversation?: string; teamName?: string; teamRemoteId?: string; chatName?: string; webUrl?: string } = {},
+  opts: {
+    conversation?: string; teamName?: string; teamRemoteId?: string; chatName?: string; webUrl?: string;
+    /** A TeamSnap message board topic. */
+    topic?: { id: string; title: string };
+  } = {},
 ) {
   const web = opts.webUrl ?? EXTERNAL_URL[provider];
   if (Platform.OS === 'android') {
     const pkg = ANDROID_PACKAGE[provider];
-    if (pkg) {
+    if (pkg && provider === 'teamsnap') {
+      if (opts.topic && NotificationCapture.openTeamSnap(opts.teamRemoteId, [teamSnapTopicLink(opts.topic.id, opts.topic.title)])) return;
+      if (!opts.topic) {
+        const targets = NotificationCapture.openTargets(pkg);
+        const conversation = opts.conversation && targets.includes(opts.conversation) ? opts.conversation
+          : opts.teamName ? bestChatFor(opts.teamName, targets) : undefined;
+        if (conversation && NotificationCapture.openApp(pkg, conversation, undefined, opts.teamName, opts.chatName) === 'chat') return;
+        if (NotificationCapture.openTeamSnap(opts.teamRemoteId)) return;
+      }
+      const teamLink = opts.teamRemoteId ? `teamsnap://tab?team_id=${encodeURIComponent(opts.teamRemoteId)}` : undefined;
+      if (NotificationCapture.openApp(pkg, undefined, teamLink, opts.teamName, opts.chatName) !== 'none') return;
+    } else if (pkg) {
       const conversation = opts.conversation
         ?? (opts.teamName ? bestChatFor(opts.teamName, NotificationCapture.openTargets(pkg)) : undefined);
-      // No fresh chat notification → open the team's own page (one tap from its chat).
-      const teamLink = provider === 'teamsnap' && opts.teamRemoteId
-        ? `teamsnap://tab?team_id=${encodeURIComponent(opts.teamRemoteId)}` : undefined;
-      if (NotificationCapture.openApp(pkg, conversation, teamLink, opts.teamName, opts.chatName) !== 'none') return;
+      if (NotificationCapture.openApp(pkg, conversation, undefined, opts.teamName, opts.chatName) !== 'none') return;
     }
   } else if (Platform.OS === 'ios' && IOS_SCHEME[provider]) {
     try { await Linking.openURL(IOS_SCHEME[provider]!); return; } catch { /* app not installed */ }

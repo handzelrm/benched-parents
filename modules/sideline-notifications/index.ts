@@ -25,6 +25,7 @@ interface NativeModule {
   clear(): void;
   debugShape(): string;
   openApp(pkg: string, conversation: string | null, uri: string | null, teamName: string | null, chatName: string | null): OpenResult;
+  openTeamSnap(teamId: string | null, links: string[], navItem: number): boolean;
   openAppInfo(): void;
   openTargets(pkg: string): string[];
   addListener(event: 'onMessage', fn: (e: { conversation: string }) => void): EventSubscription;
@@ -50,6 +51,9 @@ export const NotificationCapture = {
   clear: () => native?.clear(),
   openApp: (pkg: string, conversation?: string, uri?: string, teamName?: string, chatName?: string): OpenResult =>
     native?.openApp(pkg, conversation ?? null, uri ?? null, teamName ?? null, chatName ?? null) ?? 'none',
+  /** TeamSnap on a team's tab (3 = Messages), going on to its in-app links. False if it couldn't start. */
+  openTeamSnap: (teamId: string | undefined, links: string[] = [], navItem = 3): boolean =>
+    native?.openTeamSnap(teamId ?? null, links, navItem) ?? false,
   openAppInfo: () => native?.openAppInfo(),
   /** Chat names in that app Sideline can open directly (they've had a notification recently). */
   openTargets: (pkg: string): string[] => native?.openTargets(pkg) ?? [],

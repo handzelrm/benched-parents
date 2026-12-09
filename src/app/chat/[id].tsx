@@ -49,6 +49,8 @@ export default function ChatThreadScreen() {
   const openApp = () => openInApp(thread.provider, {
     conversation: isGc || isTsChat ? thread.remoteId : undefined,
     teamName: team?.name, teamRemoteId: team?.remoteId, chatName: tsChatName, webUrl: external,
+    topic: thread.provider === 'teamsnap' && thread.remoteId.startsWith('topic:')
+      ? { id: thread.remoteId.slice('topic:'.length), title: thread.title } : undefined,
   });
 
   const send = () => {

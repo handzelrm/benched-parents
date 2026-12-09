@@ -10,7 +10,9 @@ export const RINK_CATEGORIES = [
   { key: 'seating', label: 'Seating & view', icon: 'eye-outline', hint: 'Enough seats, can see the whole ice' },
   { key: 'parking', label: 'Parking', icon: 'car-outline', hint: 'Easy, close, free' },
   { key: 'proShop', label: 'Pro shop', icon: 'construct-outline', hint: 'Skate sharpening, tape, laces' },
-  { key: 'signal', label: 'Cell & Wi-Fi', icon: 'cellular-outline', hint: 'Can you text or stream from the stands' },
+  // 'signal' was "Cell & Wi-Fi" before 1.2.2; earlier scores now count as cell signal.
+  { key: 'signal', label: 'Cell signal', icon: 'cellular-outline', hint: 'Can you call and text from the stands' },
+  { key: 'wifi', label: 'Wi-Fi', icon: 'wifi-outline', hint: 'Free Wi-Fi good enough to stream the game' },
 ] as const;
 
 export type RinkCategory = (typeof RINK_CATEGORIES)[number]['key'];
@@ -141,5 +143,6 @@ export function rinkTip(r: Pick<RinkRating, 'scores'> | undefined): string | und
   if (s.food !== undefined && s.food <= 2) tips.push('pack snacks');
   if (s.parking !== undefined && s.parking <= 2) tips.push('leave extra time to park');
   if (s.signal !== undefined && s.signal <= 2) tips.push('poor cell signal');
+  if (s.wifi !== undefined && s.wifi <= 2) tips.push('weak or no Wi-Fi');
   return tips.length ? tips.join(' · ') : undefined;
 }

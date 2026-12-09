@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import type { EventKind } from '../domain/types';
 import { DRIVE_CHOICES, EARLY_CHOICES, REMIND_CHOICES } from '../lib/leaveBy';
 import { notificationsAllowed } from '../lib/leaveReminders';
@@ -19,6 +19,8 @@ export function LeaveByCard() {
   const d = useData();
   const p = d.leavePrefs;
   const [locating, setLocating] = useState(false);
+  const [editingHome, setEditingHome] = useState(false);
+  const [address, setAddress] = useState('');
 
   const toggle = async (on: boolean) => {
     if (on && !(await notificationsAllowed(true))) {
@@ -30,9 +32,21 @@ export function LeaveByCard() {
   const setHome = async () => {
     setLocating(true);
     try {
-      if (!(await d.setHomeHere())) Alert.alert("Couldn't find your location", 'Allow location for Benched Parents, or set drive times for each rink on an event instead.');
+      if (!(await d.setHomeHere())) Alert.alert("Couldn't find your location", 'Allow location for Benched Parents, or type your home address instead.');
+      else setEditingHome(false);
     } catch (e) {
       Alert.alert("Couldn't find your location", e instanceof Error ? e.message : String(e));
+    } finally {
+      setLocating(false);
+    }
+  };
+  const saveAddress = async () => {
+    setLocating(true);
+    try {
+      if (!(await d.setHomeAddress(address))) Alert.alert("Couldn't find that address", 'Check the street and town, for example "12 Oak St, Bethel Park, PA".');
+      else { setEditingHome(false); setAddress(''); }
+    } catch (e) {
+      Alert.alert("Couldn't find that address", e instanceof Error ? e.message : String(e));
     } finally {
       setLocating(false);
     }
@@ -69,22 +83,34 @@ export function LeaveByCard() {
           label={(v) => (v === 0 ? 'At leave time' : `${v} min before`)} />
 
         <Text style={s.h}>Drive time</Text>
-        {p.home ? (
+        {p.home && !editingHome ? (
           <View style={s.row}>
             <Ionicons name="home-outline" size={18} color={C.ok} />
-            <Text style={[s.label, { flex: 1 }]}>Home is set. Drive times are estimated from it.</Text>
-            <Text style={s.link} onPress={setHome}>{locating ? 'Finding…' : 'Update'}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={s.label} numberOfLines={2}>Home: {p.home.label ?? 'set'}{p.home.label === 'Current location' && p.home.area ? ` (${p.home.area})` : ''}</Text>
+              <Text style={s.meta}>Drive times are estimated from here.</Text>
+            </View>
+            <Text style={s.link} onPress={() => setEditingHome(true)}>Change</Text>
             <Text style={s.link} onPress={() => d.setLeavePrefs({ home: undefined })}>Clear</Text>
           </View>
         ) : (
-          <Pressable onPress={setHome} disabled={locating} style={s.row} accessibilityRole="button">
-            <Ionicons name="home-outline" size={18} color={C.accent} />
-            <Text style={s.link}>{locating ? 'Finding your location…' : 'Set home to where I am now'}</Text>
-          </Pressable>
+          <View style={{ gap: 8 }}>
+            <Text style={s.label}>Home address</Text>
+            <TextInput style={s.input} value={address} onChangeText={setAddress} placeholder="Street, town, state" placeholderTextColor={C.faint}
+              autoComplete="street-address" textContentType="fullStreetAddress" returnKeyType="done" onSubmitEditing={saveAddress}
+              accessibilityLabel="Home address" />
+            <View style={[s.row, { gap: 16 }]}>
+              <Text style={[s.link, (!address.trim() || locating) && { color: C.faint }]} onPress={address.trim() && !locating ? saveAddress : undefined}>
+                {locating ? 'Finding…' : 'Save address'}
+              </Text>
+              <Text style={s.link} onPress={locating ? undefined : setHome}>Use where I am now</Text>
+              {p.home && <Text style={[s.link, { color: C.sub }]} onPress={() => setEditingHome(false)}>Cancel</Text>}
+            </View>
+          </View>
         )}
         <Text style={s.label}>When a rink's distance isn't known</Text>
         <Chips values={DRIVE_CHOICES} value={p.defaultDrive} onPick={(v) => d.setLeavePrefs({ defaultDrive: v })} label={(v) => `${v} min`} />
-        <Text style={s.meta}>Home stays on this phone. Estimates are rough; set the real drive time for a rink from any event at it.</Text>
+        <Text style={s.meta}>Home stays on this phone. Estimates assume normal traffic; set the real drive time for a rink from any event at it.</Text>
       </Card>
     </>
   );
@@ -109,6 +135,7 @@ const s = StyleSheet.create({
   label: { fontSize: 13, color: C.text },
   meta: { fontSize: 12, color: C.sub },
   link: { color: C.accent, fontWeight: '700', fontSize: 14 },
+  input: { borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 12, minHeight: 44, fontSize: 15, color: C.text },
   chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, backgroundColor: C.accentSoft },
   chipOn: { backgroundColor: C.accent },
   chipText: { color: C.accent, fontWeight: '600', fontSize: 13 },

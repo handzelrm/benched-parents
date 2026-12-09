@@ -56,7 +56,7 @@ const need = () => { if (!supabase) throw new Error('Sign in to see and post rin
 /** Posts for a rink, newest first. */
 export async function loadRinkWifi(rinkKey: string): Promise<RinkWifi[]> {
   const { data, error } = await need().from('rink_wifi')
-    .select('id, network, password, note, posted_by, created_at, profiles(username), wifi_confirms(user_id, created_at)')
+    .select('id, network, password, note, posted_by, created_at, profiles!rink_wifi_posted_by_fkey(username), wifi_confirms(user_id, created_at)')
     .eq('rink_key', rinkKey)
     .order('created_at', { ascending: false })
     .limit(20);
@@ -107,7 +107,7 @@ export async function reportRinkWifi(id: string, reason: ReportReason): Promise<
 export function wifiError(e: unknown): string {
   const m = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e);
   if (/relation .*rink_wifi.* does not exist|could not find the table/i.test(m)) return 'Rink Wi-Fi isn’t set up on the server yet.';
-  if (/relationship|wifi_confirms|wifi_reports/i.test(m)) return 'The server needs its latest setup (0004_sharing.sql) for this.';
+  if (/(relation|table).*(wifi_confirms|wifi_reports).*does not exist/i.test(m)) return 'The server needs its latest setup (0004_sharing.sql) for this.';
   if (/network request failed|fetch/i.test(m)) return 'No connection. Try again when you’re online.';
   return m;
 }

@@ -2,12 +2,29 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SportEvent } from '../domain/types';
-import { DEFAULT_LEAVE, driveFor, leavePlan, readLeavePrefs, type LatLng, type LeavePlan, type LeavePrefs } from '../lib/leaveBy';
+import { DEFAULT_LEAVE, driveFor, geocodeQuery, leavePlan, readLeavePrefs, type Home, type LatLng, type LeavePlan, type LeavePrefs } from '../lib/leaveBy';
 import { rinkKey } from '../lib/rinks';
 
 const PREFS_KEY = 'sideline:leave:prefs';
 const DRIVE_KEY = 'sideline:leave:drive';
-const COORDS_KEY = 'sideline:leave:coords';
+// v2 (1.2.2): rinks are looked up without the sheet number and near home; older lookups are redone.
+const COORDS_KEY = 'sideline:leave:coords2';
+const OLD_COORDS_KEY = 'sideline:leave:coords';
+
+/** Rounded to ~100 m: plenty for drive estimates. */
+const round = (n: number) => Math.round(n * 1000) / 1000;
+
+/** "City, ST" around a point, from the phone's geocoder; undefined if it can't tell. */
+async function areaAround(lat: number, lng: number): Promise<string | undefined> {
+  try {
+    const [a] = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lng });
+    const town = a?.city ?? a?.subregion ?? undefined;
+    const region = a?.region ?? undefined;
+    return [town, region].filter(Boolean).join(', ') || undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * Leave-by settings, drive times you set per rink, and rink locations looked up from their
@@ -26,6 +43,7 @@ export function useLeaveBy(events: SportEvent[]) {
         setPrefsState(readLeavePrefs(p));
         setDriveState(dr ? JSON.parse(dr) : {});
         setCoords(c ? JSON.parse(c) : {});
+        AsyncStorage.removeItem(OLD_COORDS_KEY).catch(() => {});
       })
       .catch(() => {})
       .finally(() => setLoaded(true));
@@ -48,6 +66,14 @@ export function useLeaveBy(events: SportEvent[]) {
     });
   }, []);
 
+  /** New home: rink lookups that used the old home's area are redone. */
+  const applyHome = useCallback((home: Home) => {
+    setPrefs({ home });
+    looking.current.clear();
+    setCoords({});
+    AsyncStorage.removeItem(COORDS_KEY).catch(() => {});
+  }, [setPrefs]);
+
   /** Uses where the phone is now as home. Returns false if location isn't allowed or not found. */
   const setHomeHere = useCallback(async (): Promise<boolean> => {
     const perm = await Location.requestForegroundPermissionsAsync();
@@ -55,10 +81,21 @@ export function useLeaveBy(events: SportEvent[]) {
     const pos = (await Location.getLastKnownPositionAsync({ maxAge: 10 * 60000 }))
       ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
     if (!pos) return false;
-    // Rounded to ~100 m: plenty for drive estimates.
-    setPrefs({ home: { lat: Math.round(pos.coords.latitude * 1000) / 1000, lng: Math.round(pos.coords.longitude * 1000) / 1000 } });
+    const lat = round(pos.coords.latitude), lng = round(pos.coords.longitude);
+    applyHome({ lat, lng, label: 'Current location', area: await areaAround(lat, lng) });
     return true;
-  }, [setPrefs]);
+  }, [applyHome]);
+
+  /** Sets home from a typed address. Returns false if the address couldn't be found. */
+  const setHomeAddress = useCallback(async (address: string): Promise<boolean> => {
+    const a = address.trim();
+    if (!a) return false;
+    const [r] = await Location.geocodeAsync(a);
+    if (!r) return false;
+    const lat = round(r.latitude), lng = round(r.longitude);
+    applyHome({ lat, lng, label: a, area: await areaAround(lat, lng) });
+    return true;
+  }, [applyHome]);
 
   // With home set, look up where upcoming rinks are (once each) for drive estimates.
   const home = prefs.home;
@@ -72,17 +109,17 @@ export function useLeaveBy(events: SportEvent[]) {
     }
     if (!todo.size) return;
     (async () => {
-      if (!(await Location.getForegroundPermissionsAsync()).granted) return;
-      const found: Record<string, LatLng | null> = {};
+      const found: Record<string, LatLng> = {};
       for (const [k, address] of [...todo].slice(0, 10)) {
         looking.current.add(k);
         try {
-          const r = await Location.geocodeAsync(address);
-          found[k] = r[0] ? { lat: r[0].latitude, lng: r[0].longitude } : null;
+          const r = await Location.geocodeAsync(geocodeQuery(address, home.area));
+          if (r[0]) found[k] = { lat: r[0].latitude, lng: r[0].longitude };
         } catch {
-          found[k] = null;
+          // Not found or no network: tried again next time the app starts.
         }
       }
+      if (!Object.keys(found).length) return;
       setCoords((c) => {
         const next = { ...c, ...found };
         AsyncStorage.setItem(COORDS_KEY, JSON.stringify(next)).catch(() => {});
@@ -96,5 +133,5 @@ export function useLeaveBy(events: SportEvent[]) {
     return leavePlan(e, prefs, driveFor(rinkKey(e.location), prefs, drive, coords));
   }, [prefs, drive, coords]);
 
-  return { leavePrefs: prefs, setLeavePrefs: setPrefs, rinkDrive: drive, setRinkDrive: setDrive, setHomeHere, leavePlanFor: planFor, leaveLoaded: loaded };
+  return { leavePrefs: prefs, setLeavePrefs: setPrefs, rinkDrive: drive, setRinkDrive: setDrive, setHomeHere, setHomeAddress, leavePlanFor: planFor, leaveLoaded: loaded };
 }

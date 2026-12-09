@@ -1,5 +1,5 @@
 import type { SportEvent } from '../domain/types';
-import { arriveEarly, DEFAULT_LEAVE, distanceKm, driveFor, estimateDrive, leavePlan, readLeavePrefs, remindable } from '../lib/leaveBy';
+import { arriveEarly, DEFAULT_LEAVE, distanceKm, driveFor, estimateDrive, geocodeQuery, leavePlan, readLeavePrefs, remindable } from '../lib/leaveBy';
 
 const ev = (p: Partial<SportEvent>): SportEvent => ({
   id: 'e', accountId: 'a', teamId: 't', provider: 'teamsnap', remoteId: 'r', title: 'Game', kind: 'game', start: '2026-12-01T23:10:00Z', ...p,
@@ -25,7 +25,18 @@ describe('leave by', () => {
     expect(driveFor('alpha', DEFAULT_LEAVE, {}, { alpha: { lat: 40.55, lng: -79.95 } })).toEqual({ minutes: 20, source: 'default' });
     expect(Math.round(distanceKm(home, { lat: 40.55, lng: -79.95 }))).toBe(21);
     expect(estimateDrive(0)).toBe(5);
-    expect(estimateDrive(20)).toBe(40);
+    expect(estimateDrive(5)).toBe(15);
+    expect(estimateDrive(20)).toBe(35);
+    expect(estimateDrive(60)).toBe(70);
+    // A rink "found" across the country is a bad address match: use the default instead.
+    expect(driveFor('alpha', p, {}, { alpha: { lat: 34.05, lng: -118.24 } })).toEqual({ minutes: 20, source: 'default' });
+  });
+
+  it('looks rinks up without the sheet number, near home when there is no address', () => {
+    expect(geocodeQuery('Alpha Ice Complex - Rink 2, 6 Alpha Dr, Pittsburgh, PA', 'Bethel Park, PA')).toBe('Alpha Ice Complex, 6 Alpha Dr, Pittsburgh, PA');
+    expect(geocodeQuery('Ice Line (Sheet B)', 'West Chester, PA')).toBe('Ice Line, West Chester, PA');
+    expect(geocodeQuery('Rostraver Ice Garden', undefined)).toBe('Rostraver Ice Garden');
+    expect(geocodeQuery('300 Arena Dr', 'Erie, PA')).toBe('300 Arena Dr');
   });
 
   it('works out leave and arrive times', () => {

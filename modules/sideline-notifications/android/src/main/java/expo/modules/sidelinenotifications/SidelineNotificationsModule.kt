@@ -14,6 +14,8 @@ import expo.modules.kotlin.modules.ModuleDefinition
 import java.lang.ref.WeakReference
 
 class SidelineNotificationsModule : Module() {
+  private companion object { const val TEAMSNAP = "com.teamsnap.teamsnap" }
+
   private val context get() = requireNotNull(appContext.reactContext) { "No React context" }
   private var observer: ((CapturedMessage) -> Unit)? = null
 
@@ -111,6 +113,21 @@ class SidelineNotificationsModule : Module() {
       val launch = context.packageManager.getLaunchIntentForPackage(pkg) ?: return@Function "none"
       context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
       "app"
+    }
+
+    /**
+     * Opens TeamSnap's main screen the way its own notifications do: on a team's tab
+     * ([navItem]: 3 = Messages), optionally going on to [links], TeamSnap's in-app links such as
+     * teamsnap://forum_topic_detail?topic_id=…. Returns false if TeamSnap couldn't be started.
+     */
+    Function("openTeamSnap") { teamId: String?, links: List<String>, navItem: Int ->
+      val intent = Intent().setComponent(ComponentName(TEAMSNAP, "$TEAMSNAP.features.user.UserActivity"))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        .putExtra("initial_team_nav_item", navItem)
+      if (!teamId.isNullOrEmpty()) intent.putExtra("team_id", teamId)
+      // TeamSnap reads this as a Serializable list of link strings.
+      if (links.isNotEmpty()) intent.putExtra("deep_links", ArrayList(links) as java.io.Serializable)
+      try { context.startActivity(intent); true } catch (_: Exception) { false }
     }
 
     /** Sideline's App info screen (where "Allow restricted settings" lives for sideloaded apps). */

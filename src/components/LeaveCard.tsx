@@ -11,6 +11,11 @@ import { C } from '../theme';
 import { Chips } from './LeaveByCard';
 import { Card } from './ui';
 
+const miles = (km: number) => {
+  const mi = km * 0.621;
+  return mi < 10 ? `${mi.toFixed(1)} mi` : `${Math.round(mi)} mi`;
+};
+
 /** Event screen: when to leave, when to arrive, and the drive time to this rink (changeable). */
 export function LeaveCard({ event }: { event: SportEvent }) {
   const d = useData();
@@ -19,7 +24,9 @@ export function LeaveCard({ event }: { event: SportEvent }) {
   if (!plan) return null;
   const k = rinkKey(event.location);
   const where = event.location ? rinkName(event.location) : 'the rink';
-  const src = plan.driveSource === 'set' ? 'your time' : plan.driveSource === 'estimate' ? 'estimated from home' : 'default';
+  const src = plan.driveSource === 'set' ? 'your time'
+    : plan.driveSource === 'estimate' ? `estimated: ${miles(plan.km!)} from home in a straight line`
+    : d.leavePrefs.home ? 'default: rink not found on the map' : 'default: set your home on the Family tab';
 
   return (
     <Card>
