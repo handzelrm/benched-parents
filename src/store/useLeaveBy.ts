@@ -4,15 +4,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { NotificationCapture, type FoundAddress } from '../../modules/sideline-notifications';
 import type { SportEvent } from '../domain/types';
-import { DEFAULT_LEAVE, driveFor, geocodeQuery, hasAddress, isPlaceMatch, leavePlan, placeLine, type RinkSpot, readLeavePrefs, type Home, type LeavePlan, type LeavePrefs } from '../lib/leaveBy';
+import { DEFAULT_LEAVE, driveFor, geocodeQuery, hasAddress, leavePlan, pickRinkMatch, placeLine, type RinkSpot, readLeavePrefs, type Home, type LeavePlan, type LeavePrefs } from '../lib/leaveBy';
 import { rinkKey } from '../lib/rinks';
 
 const PREFS_KEY = 'sideline:leave:prefs';
 const DRIVE_KEY = 'sideline:leave:drive';
-// v3 (1.2.2): rinks are looked up without the sheet number, and a town-only match no longer counts
-// as the rink; older lookups are redone.
-const COORDS_KEY = 'sideline:leave:coords3';
-const OLD_COORDS_KEYS = ['sideline:leave:coords', 'sideline:leave:coords2'];
+// v4 (1.2.2): rinks are looked up without the sheet number, and a near-home match counts only when
+// it's named after the rink; older lookups are redone.
+const COORDS_KEY = 'sideline:leave:coords4';
+const OLD_COORDS_KEYS = ['sideline:leave:coords', 'sideline:leave:coords2', 'sideline:leave:coords3'];
 
 /** Rounded to ~100 m: plenty for drive estimates. */
 const round = (n: number) => Math.round(n * 1000) / 1000;
@@ -53,17 +53,13 @@ async function findAddress(address: string): Promise<HomeMatch | undefined> {
   };
 }
 
-/**
- * Where a rink is. A name-only location is tried near home first, then anywhere; a match that's
- * only a town (the geocoder's fallback when it doesn't know the rink) doesn't count.
- */
+/** Where a rink is: its address, or for a name-only rink the best of near-home and anywhere (see pickRinkMatch). */
 async function locateRink(location: string, area: string | undefined): Promise<RinkSpot | undefined> {
-  const queries = hasAddress(location) ? [geocodeQuery(location)] : [...new Set([geocodeQuery(location, area), geocodeQuery(location)])];
-  for (const q of queries) {
-    const m = await findAddress(q);
-    if (m && (hasAddress(location) || isPlaceMatch(location, m))) return { lat: m.lat, lng: m.lng, place: m.area };
-  }
-  return undefined;
+  const spot = (m: HomeMatch | undefined) => (m ? { lat: m.lat, lng: m.lng, place: m.area } : undefined);
+  if (hasAddress(location)) return spot(await findAddress(geocodeQuery(location)));
+  const nearHome = area ? await findAddress(geocodeQuery(location, area)) : undefined;
+  const anywhere = await findAddress(geocodeQuery(location));
+  return spot(pickRinkMatch(location, nearHome, anywhere));
 }
 
 /**

@@ -1,5 +1,5 @@
 import type { SportEvent } from '../domain/types';
-import { arriveEarly, DEFAULT_LEAVE, distanceKm, driveFor, estimateDrive, geocodeQuery, hasAddress, isPlaceMatch, leavePlan, placeLine, readLeavePrefs, remindable } from '../lib/leaveBy';
+import { arriveEarly, DEFAULT_LEAVE, distanceKm, driveFor, estimateDrive, geocodeQuery, hasAddress, leavePlan, namesRink, pickRinkMatch, placeLine, readLeavePrefs, remindable } from '../lib/leaveBy';
 
 const ev = (p: Partial<SportEvent>): SportEvent => ({
   id: 'e', accountId: 'a', teamId: 't', provider: 'teamsnap', remoteId: 'r', title: 'Game', kind: 'game', start: '2026-12-01T23:10:00Z', ...p,
@@ -32,15 +32,18 @@ describe('leave by', () => {
     expect(driveFor('alpha', p, {}, { alpha: { lat: 34.05, lng: -118.24 } })).toEqual({ minutes: 20, source: 'default' });
   });
 
-  it('only counts a match that is the rink, not the town', () => {
+  it('trusts a near-home match only when it is named after the rink', () => {
     expect(hasAddress('Barons Bus Arena')).toBe(false);
     expect(hasAddress('Alpha Ice Complex, 6 Alpha Dr, Pittsburgh, PA')).toBe(true);
-    // The geocoder's town fallback: no street, named after the town.
-    expect(isPlaceMatch('Barons Bus Arena', { name: 'Bethel Park', street: null })).toBe(false);
-    expect(isPlaceMatch('Barons Bus Arena - Rink 1', { name: 'Barons Bus Arena', street: null })).toBe(true);
-    expect(isPlaceMatch('Ice Line', { name: 'Ice Line Quad Rinks' })).toBe(true);
-    expect(isPlaceMatch('Ice Line', { name: 'West Chester', street: '700 Lawrence Dr' })).toBe(true);
-    expect(isPlaceMatch('Rostraver Ice Garden', { name: 'Ice Arena' })).toBe(false);
+    type M = { name?: string; street?: string | null; at: string };
+    const cleveland: M = { name: 'Barons Bus Arena', street: null, at: 'cleveland' };
+    // The geocoder's near-home guess: a street or the town, not the arena.
+    expect(pickRinkMatch<M>('Barons Bus Arena', { name: '412', street: '412 Main St', at: 'home' }, cleveland)?.at).toBe('cleveland');
+    expect(pickRinkMatch<M>('Barons Bus Arena', { name: 'Bethel Park', at: 'home' }, cleveland)?.at).toBe('cleveland');
+    // A real nearby rink of that name wins over one elsewhere.
+    expect(pickRinkMatch('Ice Line - Rink 2', { name: 'Ice Line Quad Rinks', at: 'near' }, { name: 'Ice Line', at: 'far' })?.at).toBe('near');
+    expect(pickRinkMatch('Ice Line', undefined, undefined)).toBeUndefined();
+    expect(namesRink('Rostraver Ice Garden', { name: 'Ice Arena' })).toBe(false);
   });
 
   it('formats the matched town, state and ZIP', () => {

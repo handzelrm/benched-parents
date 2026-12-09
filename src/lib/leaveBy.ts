@@ -114,16 +114,26 @@ export function geocodeQuery(location: string, area?: string): string {
   return hasAddress(location) || !area ? parts.join(', ') : `${parts[0]}, ${area}`;
 }
 
-/**
- * Whether a geocoder match is really the rink and not just a town. Asking for "Barons Bus Arena,
- * Bethel Park, PA" when the geocoder doesn't know the arena returns Bethel Park itself, a few
- * minutes from home. A real match has a street, or its name shares a word with the rink's.
- */
-export function isPlaceMatch(location: string, m: { street?: string | null; name?: string | null }): boolean {
-  if (m.street) return true;
+/** True when a geocoder match is named after the rink (shares a distinctive word with it). */
+export function namesRink(location: string, m: { name?: string | null }): boolean {
   const words = (x: string) => new Set(x.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !GENERIC.has(w)));
   const want = words(rinkPart(location)[0] ?? '');
   return !!m.name && [...words(m.name)].some((w) => want.has(w));
+}
+
+type Match = { street?: string | null; name?: string | null };
+
+/**
+ * Which lookup to trust for a name-only rink. Searching "<rink>, <home town>" finds the nearby rink
+ * of that name, but when the geocoder doesn't know it, it returns something else near home (the
+ * town, or any street), which made Barons Bus Arena in Cleveland look 12 miles away. So the
+ * near-home result counts only when it's named after the rink; otherwise the rink's name searched
+ * on its own, which is what a map search does.
+ */
+export function pickRinkMatch<T extends Match>(location: string, nearHome: T | undefined, anywhere: T | undefined): T | undefined {
+  if (nearHome && namesRink(location, nearHome)) return nearHome;
+  if (anywhere) return anywhere;
+  return undefined;
 }
 const GENERIC = new Set(['the', 'ice', 'arena', 'rink', 'center', 'centre', 'complex', 'sports', 'skating', 'and', 'park', 'club', 'community', 'rec', 'recreation']);
 
