@@ -26,6 +26,23 @@ export interface Home {
   area?: string;
 }
 
+const US_STATES: Record<string, string> = {
+  alabama: 'AL', alaska: 'AK', arizona: 'AZ', arkansas: 'AR', california: 'CA', colorado: 'CO', connecticut: 'CT', delaware: 'DE',
+  'district of columbia': 'DC', florida: 'FL', georgia: 'GA', hawaii: 'HI', idaho: 'ID', illinois: 'IL', indiana: 'IN', iowa: 'IA',
+  kansas: 'KS', kentucky: 'KY', louisiana: 'LA', maine: 'ME', maryland: 'MD', massachusetts: 'MA', michigan: 'MI', minnesota: 'MN',
+  mississippi: 'MS', missouri: 'MO', montana: 'MT', nebraska: 'NE', nevada: 'NV', 'new hampshire': 'NH', 'new jersey': 'NJ',
+  'new mexico': 'NM', 'new york': 'NY', 'north carolina': 'NC', 'north dakota': 'ND', ohio: 'OH', oklahoma: 'OK', oregon: 'OR',
+  pennsylvania: 'PA', 'rhode island': 'RI', 'south carolina': 'SC', 'south dakota': 'SD', tennessee: 'TN', texas: 'TX', utah: 'UT',
+  vermont: 'VT', virginia: 'VA', washington: 'WA', 'west virginia': 'WV', wisconsin: 'WI', wyoming: 'WY',
+};
+
+/** "Bethel Park, PA 15102" from a geocoder match; US state names shortened. */
+export function placeLine(a: { city?: string | null; state?: string | null; zip?: string | null }): string {
+  const state = a.state ? US_STATES[a.state.trim().toLowerCase()] ?? a.state.trim() : undefined;
+  const right = [state, a.zip?.trim()].filter(Boolean).join(' ');
+  return [a.city?.trim(), right].filter(Boolean).join(', ');
+}
+
 export const DEFAULT_LEAVE: LeavePrefs = {
   on: false, early: { game: 60, practice: 30, event: 15 }, useTeamTime: true, remindBefore: 15, defaultDrive: 20,
 };

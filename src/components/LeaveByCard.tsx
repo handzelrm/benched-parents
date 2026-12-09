@@ -43,8 +43,16 @@ export function LeaveByCard() {
   const saveAddress = async () => {
     setLocating(true);
     try {
-      if (!(await d.setHomeAddress(address))) Alert.alert("Couldn't find that address", 'Check the street and town, for example "12 Oak St, Bethel Park, PA".');
-      else { setEditingHome(false); setAddress(''); }
+      const typed = address;
+      const m = await d.findHomeAddress(typed);
+      if (!m) {
+        Alert.alert("Couldn't find that address", 'Check the street and town, for example "12 Oak St, Bethel Park, PA".');
+        return;
+      }
+      Alert.alert('Is this your home?', [m.street, m.place].filter(Boolean).join('\n') || 'Found a match with no street or town.', [
+        { text: 'Not right', style: 'cancel' },
+        { text: 'Use this', onPress: () => { d.setHomeMatch(m, typed); setEditingHome(false); setAddress(''); } },
+      ]);
     } catch (e) {
       Alert.alert("Couldn't find that address", e instanceof Error ? e.message : String(e));
     } finally {
@@ -101,7 +109,7 @@ export function LeaveByCard() {
               accessibilityLabel="Home address" />
             <View style={[s.row, { gap: 16 }]}>
               <Text style={[s.link, (!address.trim() || locating) && { color: C.faint }]} onPress={address.trim() && !locating ? saveAddress : undefined}>
-                {locating ? 'Finding…' : 'Save address'}
+                {locating ? 'Finding…' : 'Find address'}
               </Text>
               <Text style={s.link} onPress={locating ? undefined : setHome}>Use where I am now</Text>
               {p.home && <Text style={[s.link, { color: C.sub }]} onPress={() => setEditingHome(false)}>Cancel</Text>}

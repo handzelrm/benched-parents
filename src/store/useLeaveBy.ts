@@ -2,9 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
-import { NotificationCapture } from '../../modules/sideline-notifications';
+import { NotificationCapture, type FoundAddress } from '../../modules/sideline-notifications';
 import type { SportEvent } from '../domain/types';
-import { DEFAULT_LEAVE, driveFor, geocodeQuery, leavePlan, readLeavePrefs, type Home, type LatLng, type LeavePlan, type LeavePrefs } from '../lib/leaveBy';
+import { DEFAULT_LEAVE, driveFor, geocodeQuery, leavePlan, placeLine, readLeavePrefs, type Home, type LatLng, type LeavePlan, type LeavePrefs } from '../lib/leaveBy';
 import { rinkKey } from '../lib/rinks';
 
 const PREFS_KEY = 'sideline:leave:prefs';
@@ -40,6 +40,29 @@ async function geocode(address: string): Promise<LatLng | undefined> {
   }
   const [r] = await Location.geocodeAsync(address);
   return r ? { lat: r.latitude, lng: r.longitude } : undefined;
+}
+
+/** What an address lookup matched, before it's saved as home. */
+export interface HomeMatch { lat: number; lng: number; street?: string; place: string; area?: string }
+
+async function findAddress(address: string): Promise<HomeMatch | undefined> {
+  let a: FoundAddress | null | undefined;
+  if (Platform.OS === 'android') a = await NotificationCapture.findAddress(address);
+  else {
+    const [r] = await Location.geocodeAsync(address);
+    if (r) {
+      const [d] = await Location.reverseGeocodeAsync({ latitude: r.latitude, longitude: r.longitude }).catch(() => []);
+      a = { lat: r.latitude, lng: r.longitude, street: d?.street && d?.streetNumber ? `${d.streetNumber} ${d.street}` : d?.street,
+        city: d?.city ?? d?.subregion, state: d?.region, zip: d?.postalCode };
+    }
+  }
+  if (!a) return undefined;
+  const city = a.city ?? undefined, state = a.state ?? undefined;
+  return {
+    lat: a.lat, lng: a.lng, street: a.street ?? undefined,
+    place: placeLine(a),
+    area: placeLine({ city, state }) || undefined,
+  };
 }
 
 /**
@@ -102,15 +125,16 @@ export function useLeaveBy(events: SportEvent[]) {
     return true;
   }, [applyHome]);
 
-  /** Sets home from a typed address. Returns false if the address couldn't be found. */
-  const setHomeAddress = useCallback(async (address: string): Promise<boolean> => {
+  /** Looks a typed address up without saving it, so it can be checked first. */
+  const findHomeAddress = useCallback(async (address: string): Promise<HomeMatch | undefined> => {
     const a = address.trim();
-    if (!a) return false;
-    const r = await geocode(a);
-    if (!r) return false;
-    const lat = round(r.lat), lng = round(r.lng);
-    applyHome({ lat, lng, label: a, area: await areaAround(lat, lng) });
-    return true;
+    return a ? findAddress(a) : undefined;
+  }, []);
+
+  /** Saves a looked-up address as home. */
+  const setHomeMatch = useCallback((m: HomeMatch, typed: string) => {
+    const label = [m.street ?? typed.trim(), m.place].filter(Boolean).join(', ');
+    applyHome({ lat: round(m.lat), lng: round(m.lng), label, area: m.area });
   }, [applyHome]);
 
   // With home set, look up where upcoming rinks are (once each) for drive estimates.
@@ -149,5 +173,5 @@ export function useLeaveBy(events: SportEvent[]) {
     return leavePlan(e, prefs, driveFor(rinkKey(e.location), prefs, drive, coords));
   }, [prefs, drive, coords]);
 
-  return { leavePrefs: prefs, setLeavePrefs: setPrefs, rinkDrive: drive, setRinkDrive: setDrive, setHomeHere, setHomeAddress, leavePlanFor: planFor, leaveLoaded: loaded };
+  return { leavePrefs: prefs, setLeavePrefs: setPrefs, rinkDrive: drive, setRinkDrive: setDrive, setHomeHere, findHomeAddress, setHomeMatch, leavePlanFor: planFor, leaveLoaded: loaded };
 }

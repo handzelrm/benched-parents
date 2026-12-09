@@ -144,6 +144,17 @@ class SidelineNotificationsModule : Module() {
       }
     }
 
+    /** Like geocode, plus what was matched: street, city, state, zip. Null if not found. */
+    AsyncFunction("findAddress") { address: String, promise: Promise ->
+      lookup(promise, { g, done -> g.getFromLocationName(address, 1, geocodeListener(done)) }, { g -> @Suppress("DEPRECATION") g.getFromLocationName(address, 1) }) { a ->
+        mapOf(
+          "lat" to a.latitude, "lng" to a.longitude,
+          "street" to listOfNotNull(a.subThoroughfare, a.thoroughfare).joinToString(" ").ifEmpty { null },
+          "city" to (a.locality ?: a.subAdminArea), "state" to a.adminArea, "zip" to a.postalCode,
+        )
+      }
+    }
+
     /** "Town, State" around a point, or null. Needs no location permission. */
     AsyncFunction("areaAround") { lat: Double, lng: Double, promise: Promise ->
       lookup(promise, { g, done -> g.getFromLocation(lat, lng, 1, geocodeListener(done)) }, { g -> @Suppress("DEPRECATION") g.getFromLocation(lat, lng, 1) }) { a ->

@@ -1,5 +1,8 @@
 import { requireOptionalNativeModule, type EventSubscription } from 'expo-modules-core';
 
+/** An address the phone's geocoder matched. */
+export interface FoundAddress { lat: number; lng: number; street?: string | null; city?: string | null; state?: string | null; zip?: string | null }
+
 /** A chat line captured from a GameChanger or TeamSnap notification on this phone (Android only). */
 export interface CapturedMessage {
   id: string;
@@ -28,6 +31,7 @@ interface NativeModule {
   openTeamSnap(teamId: string | null, links: string[], navItem: number): boolean;
   geocode(address: string): Promise<[number, number] | null>;
   areaAround(lat: number, lng: number): Promise<string | null>;
+  findAddress(address: string): Promise<FoundAddress | null>;
   openAppInfo(): void;
   openTargets(pkg: string): string[];
   addListener(event: 'onMessage', fn: (e: { conversation: string }) => void): EventSubscription;
@@ -58,6 +62,8 @@ export const NotificationCapture = {
     native?.openTeamSnap(teamId ?? null, links, navItem) ?? false,
   /** Address → [lat, lng] with the phone's geocoder (no location permission). Null if not found or unavailable. */
   geocode: async (address: string): Promise<[number, number] | null> => (native ? native.geocode(address) : null),
+  /** Address → where it is and what it matched (no location permission). */
+  findAddress: async (address: string): Promise<FoundAddress | null> => (native ? native.findAddress(address) : null),
   /** "Town, State" around a point (no location permission). */
   areaAround: async (lat: number, lng: number): Promise<string | null> => (native ? native.areaAround(lat, lng) : null),
   openAppInfo: () => native?.openAppInfo(),

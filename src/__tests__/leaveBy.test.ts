@@ -1,5 +1,5 @@
 import type { SportEvent } from '../domain/types';
-import { arriveEarly, DEFAULT_LEAVE, distanceKm, driveFor, estimateDrive, geocodeQuery, leavePlan, readLeavePrefs, remindable } from '../lib/leaveBy';
+import { arriveEarly, DEFAULT_LEAVE, distanceKm, driveFor, estimateDrive, geocodeQuery, leavePlan, placeLine, readLeavePrefs, remindable } from '../lib/leaveBy';
 
 const ev = (p: Partial<SportEvent>): SportEvent => ({
   id: 'e', accountId: 'a', teamId: 't', provider: 'teamsnap', remoteId: 'r', title: 'Game', kind: 'game', start: '2026-12-01T23:10:00Z', ...p,
@@ -30,6 +30,13 @@ describe('leave by', () => {
     expect(estimateDrive(60)).toBe(70);
     // A rink "found" across the country is a bad address match: use the default instead.
     expect(driveFor('alpha', p, {}, { alpha: { lat: 34.05, lng: -118.24 } })).toEqual({ minutes: 20, source: 'default' });
+  });
+
+  it('formats the matched town, state and ZIP', () => {
+    expect(placeLine({ city: 'Bethel Park', state: 'Pennsylvania', zip: '15102' })).toBe('Bethel Park, PA 15102');
+    expect(placeLine({ city: 'Toronto', state: 'Ontario', zip: 'M5V 2T6' })).toBe('Toronto, Ontario M5V 2T6');
+    expect(placeLine({ state: 'Ohio' })).toBe('OH');
+    expect(placeLine({})).toBe('');
   });
 
   it('looks rinks up without the sheet number, near home when there is no address', () => {
